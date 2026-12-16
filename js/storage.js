@@ -1,4 +1,4 @@
-const KEY = "fan-spinner-v3";
+const KEY = "fan-spinner-v4";
 
 const defaults = {
   seenIntro: false,

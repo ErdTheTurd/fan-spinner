@@ -1,91 +1,92 @@
 /**
- * Cohesive 32-color mood palette:
- * warm sodium warehouse lamps vs cool steel shadows.
- * Indices are single chars used in sprite .txt grids.
+ * Bright sunlit late-90s / early-2000s living room palette (~32 colors).
+ * Warm daylight yellows, cream walls, wood browns, soft teal/mauve accents,
+ * cool blue shadows for depth — high readability, no murk.
  */
 export const PAL = {
   ".": null,
   "0": null,
-  // void / cool shadow ramp
-  "1": "#0b0a10",
-  "2": "#16131f",
-  "3": "#242033",
-  "4": "#35324a",
-  "5": "#4a4660",
-  // warm sodium / dust ramp
-  "6": "#5c4e3a",
-  "7": "#7a6544",
-  "8": "#9a8055",
-  "9": "#b89a66",
-  a: "#d4b87a",
-  b: "#e8d09a",
-  c: "#f2e6c4",
-  // skin ramp (cool→warm, top-left light)
-  d: "#5a3a32",
-  e: "#7a4e40",
-  f: "#9a6550",
-  g: "#b87a5c",
-  h: "#d49470",
-  i: "#e8b090",
-  j: "#f2c8a8",
-  // metal / blade ramp (cool shadows)
-  k: "#2a3038",
-  l: "#3e4a55",
-  m: "#5a6a78",
-  n: "#7a8c9a",
-  o: "#a0b0bc",
-  p: "#c8d4dc",
-  // rust
-  q: "#4a2018",
-  r: "#6e3424",
-  s: "#8e4a30",
-  // accent / UI
-  t: "#3a6e48", // chalk green
-  u: "#6ab070",
-  v: "#c04040", // danger
-  w: "#e87840", // sodium warn
-  x: "#f0c050", // needle gold
-  y: "#5080a8", // cool glass
-  z: "#203040", // deep steel
-  // sleeve placeholders (remapped per outfit)
-  S: "#8e4a30",
-  L: "#b89a66",
-  D: "#4a2018",
+  // cool shadows (blue-ish)
+  "1": "#2a3048",
+  "2": "#3d4660",
+  "3": "#5a6480",
+  "4": "#7a8498",
+  // cream / wall / sunlight
+  "5": "#c8b090",
+  "6": "#e0d0b0",
+  "7": "#f0e4c8",
+  "8": "#fff6dc",
+  "9": "#ffe08a", // sun beam
+  // wood ramp
+  a: "#4a3020",
+  b: "#6a4428",
+  c: "#8a5c34",
+  d: "#a87448",
+  e: "#c49060",
+  f: "#dcac78",
+  // skin ramp (cool→warm)
+  g: "#8a5848",
+  h: "#a87058",
+  i: "#c48868",
+  j: "#dc9c78",
+  k: "#f0b490",
+  l: "#ffc8a8",
+  // brass / metal
+  m: "#6a5820",
+  n: "#8a7428",
+  o: "#b09840",
+  p: "#d4bc60",
+  q: "#f0dc90",
+  // 90s accents
+  r: "#c04070", // mauve/hot pink
+  s: "#e87898",
+  t: "#308878", // teal
+  u: "#48a898",
+  v: "#70c8b8",
+  w: "#e05040", // tomato / warning
+  x: "#f09050", // orange
+  y: "#5080c0", // sky / glass
+  z: "#80b0e0",
+  // sleeve placeholders (remapped)
+  S: "#c04070",
+  L: "#e87898",
+  D: "#803050",
 };
 
 export const C = {
   void: PAL["1"],
   ink: PAL["2"],
-  panel: PAL["3"],
-  text: PAL.c,
-  textDim: PAL["8"],
-  chalk: PAL.u,
-  danger: PAL.v,
-  warn: PAL.w,
-  gold: PAL.x,
-  metal: PAL.m,
-  metalHi: PAL.o,
-  rust: PAL.r,
-  wood: PAL["7"],
-  woodDk: PAL["6"],
+  panel: PAL["6"],
+  panelHi: PAL["8"],
+  text: PAL.a,
+  textDim: PAL.c,
+  chalk: PAL.t,
+  danger: PAL.w,
+  warn: PAL.x,
+  gold: PAL["9"],
+  wood: PAL.c,
+  woodLt: PAL.e,
+  cream: PAL["7"],
+  sun: PAL["9"],
+  teal: PAL.u,
+  mauve: PAL.s,
 };
 
-/** Skin tone ids → remap of base skin chars d–j */
 export const SKIN_TONES = [
-  { id: "peach", map: { d: "f", e: "g", f: "h", g: "i", h: "j", i: "j", j: "c" } },
-  { id: "warm", map: {} }, // default palette skin
-  { id: "tan", map: { d: "d", e: "d", f: "e", g: "f", h: "g", i: "h", j: "i" } },
-  { id: "brown", map: { d: "1", e: "d", f: "d", g: "e", h: "f", i: "g", j: "h" } },
-  { id: "deep", map: { d: "1", e: "1", f: "d", g: "d", h: "e", i: "f", j: "g" } },
-  { id: "olive", map: { d: "6", e: "d", f: "e", g: "7", h: "f", i: "8", j: "g" } },
+  { id: "peach", map: { g: "i", h: "j", i: "k", j: "l", k: "l", l: "8" } },
+  { id: "warm", map: {} },
+  { id: "tan", map: { g: "g", h: "g", i: "h", j: "i", k: "j", l: "k" } },
+  { id: "brown", map: { g: "a", h: "g", i: "g", j: "h", k: "i", l: "j" } },
+  { id: "deep", map: { g: "1", h: "a", i: "a", j: "g", k: "h", l: "i" } },
+  { id: "olive", map: { g: "b", h: "g", i: "c", j: "h", k: "d", l: "i" } },
 ];
 
 export const HAIR_COLORS = [
-  { id: "brown", ch: "6" },
-  { id: "black", ch: "2" },
-  { id: "auburn", ch: "r" },
-  { id: "blond", ch: "a" },
-  { id: "steel", ch: "m" },
+  { id: "brown", ch: "b" },
+  { id: "black", ch: "1" },
+  { id: "auburn", ch: "w" },
+  { id: "blond", ch: "f" },
+  { id: "teal", ch: "t" },
 ];
 
 export const BODY_SHAPES = ["round", "tall", "wide"];
@@ -95,41 +96,41 @@ export const MOUTH_STYLES = ["smile", "o", "flat"];
 
 export const OUTFITS = {
   tops: [
-    { id: "tee-rust", label: "RUST TEE", unlock: 0, sleeveKey: "rust" },
-    { id: "stripe-sky", label: "SKY STRIPE", unlock: 150, sleeveKey: "sky" },
-    { id: "vest-teal", label: "TEAL VEST", unlock: 400, sleeveKey: "teal" },
+    { id: "tee-rust", label: "PLAIN TEE", unlock: 0, sleeveKey: "tee" },
+    { id: "windbreaker", label: "WINDBREAKER", unlock: 120, sleeveKey: "wind" },
+    { id: "jersey", label: "SPORTS JERSEY", unlock: 280, sleeveKey: "jersey" },
+    { id: "overalls-top", label: "OVERALLS", unlock: 400, sleeveKey: "tee" },
   ],
   bottoms: [
     { id: "shorts-teal", label: "TEAL SHORTS", unlock: 0 },
-    { id: "overalls", label: "OVERALLS", unlock: 250 },
-    { id: "skirt-dot", label: "DOT SKIRT", unlock: 500 },
+    { id: "jeans", label: "JEANS", unlock: 150 },
+    { id: "skirt-plaid", label: "PLAID SKIRT", unlock: 320 },
   ],
   hats: [
     { id: "none", label: "NONE", unlock: 0 },
-    { id: "cap", label: "SUN CAP", unlock: 200 },
-    { id: "beanie", label: "BEANIE", unlock: 450 },
+    { id: "backwards-cap", label: "BACKWARDS CAP", unlock: 180 },
+    { id: "scrunchie", label: "SCRUNCHIE", unlock: 350 },
   ],
   gloves: [
     { id: "bare", label: "BARE", unlock: 0 },
-    { id: "work", label: "WORK", unlock: 300 },
-    { id: "racing", label: "RACING", unlock: 600 },
+    { id: "work", label: "BIKE GLOVES", unlock: 250 },
+    { id: "racing", label: "GOALIE", unlock: 500 },
   ],
   accessories: [
     { id: "none", label: "NONE", unlock: 0 },
-    { id: "scarf", label: "SCARF", unlock: 350 },
-    { id: "badge", label: "BADGE", unlock: 550 },
+    { id: "sneakers", label: "LIGHT-UP KICKS", unlock: 220 },
+    { id: "walkman", label: "WALKMAN", unlock: 450 },
   ],
 };
 
-/** Sleeve/glove remaps applied to hand sprites (chars Q-T style regions use s/r/t/y/u) */
 export const SLEEVE_MAPS = {
-  rust: { S: "r", L: "s", D: "q" },
-  sky: { S: "y", L: "n", D: "z" },
-  teal: { S: "t", L: "u", D: "3" },
+  tee: { S: "r", L: "s", D: "a" },
+  wind: { S: "t", L: "v", D: "1" },
+  jersey: { S: "w", L: "x", D: "a" },
 };
 
 export const GLOVE_MAPS = {
-  bare: null, // keep skin
-  work: { g: "7", h: "8", i: "9", j: "a", f: "6", e: "6" },
-  racing: { g: "v", h: "w", i: "x", j: "c", f: "q", e: "q" },
+  bare: null,
+  work: { g: "1", h: "2", i: "3", j: "4", k: "8", l: "8" },
+  racing: { g: "w", h: "x", i: "9", j: "8", k: "8", l: "8" },
 };

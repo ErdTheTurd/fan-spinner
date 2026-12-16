@@ -3,17 +3,23 @@ import { SKIN_TONES, HAIR_COLORS, PAL } from "./palette.js";
 
 const syncCache = new Map();
 
+const CHAR_FILES = [
+  "body_round", "body_tall", "body_wide",
+  "hair_bob", "hair_spikes", "hair_curls", "hair_pony",
+  "top_tee-rust", "top_windbreaker", "top_jersey", "top_overalls-top",
+  "top_stripe-sky", "top_vest-teal",
+  "bottom_shorts-teal", "bottom_jeans", "bottom_skirt-plaid", "bottom_skirt-dot", "bottom_overalls",
+  "hat_backwards-cap", "hat_scrunchie", "hat_cap", "hat_beanie",
+];
+
 export async function warmCharacterCache() {
-  const files = [
-    "body_round", "body_tall", "body_wide",
-    "hair_bob", "hair_spikes", "hair_curls", "hair_pony",
-    "top_tee-rust", "top_stripe-sky", "top_vest-teal",
-    "bottom_shorts-teal", "bottom_overalls", "bottom_skirt-dot",
-    "hat_cap", "hat_beanie",
-  ];
   await Promise.all(
-    files.map(async (f) => {
-      syncCache.set(f, await loadSprite(`sprites/char/${f}.txt`));
+    CHAR_FILES.map(async (f) => {
+      try {
+        syncCache.set(f, await loadSprite(`sprites/char/${f}.txt`));
+      } catch (e) {
+        console.warn("missing sprite", f, e);
+      }
     })
   );
 }
@@ -23,8 +29,15 @@ function skinRemap(id) {
 }
 
 function hairRemap(id) {
-  const h = HAIR_COLORS.find((x) => x.id === id) || HAIR_COLORS[0];
-  return { "5": h.ch, "6": h.ch, "7": h.ch, "8": h.ch };
+  // Keep a 3–4 step ramp so bob/spikes read as hair, not a flat helmet.
+  const ramps = {
+    brown: { a: "1", b: "a", c: "b", d: "c", e: "d" },
+    black: { a: "1", b: "1", c: "2", d: "a", e: "b" },
+    auburn: { a: "a", b: "w", c: "w", d: "x", e: "f" },
+    blond: { a: "c", b: "d", c: "e", d: "f", e: "9" },
+    teal: { a: "1", b: "t", c: "t", d: "u", e: "v" },
+  };
+  return ramps[id] || ramps.brown;
 }
 
 function drawFace(ctx, eyes, mouth) {
@@ -36,8 +49,8 @@ function drawFace(ctx, eyes, mouth) {
     px(12, 9, PAL["1"]);
     px(18, 9, PAL["1"]);
   } else if (eyes === "wide") {
-    px(11, 8, PAL.c, 3, 3);
-    px(17, 8, PAL.c, 3, 3);
+    px(11, 8, PAL["8"], 3, 3);
+    px(17, 8, PAL["8"], 3, 3);
     px(12, 9, PAL["1"]);
     px(18, 9, PAL["1"]);
     px(11, 8, PAL["9"]);
@@ -56,14 +69,14 @@ function drawFace(ctx, eyes, mouth) {
   }
 }
 
-/** Paint 32x48 character into ctx at ox,oy (1:1 pixels) */
 export function paintCharacter(ctx, ox, oy, character, outfit, _scale = 1, time = 0) {
   const bob = Math.round(Math.sin((time || 0) * 0.005) * 1);
   const skin = skinRemap(character.skin);
   const body = syncCache.get(`body_${character.body}`) || syncCache.get("body_round");
   blitSprite(ctx, body, ox, oy + bob, { remaps: [skin] });
 
-  const bottom = syncCache.get(`bottom_${outfit.bottom}`);
+  const bottomKey = `bottom_${outfit.bottom}`;
+  const bottom = syncCache.get(bottomKey);
   if (bottom) blitSprite(ctx, bottom, ox, oy + bob, { remaps: [skin] });
 
   const top = syncCache.get(`top_${outfit.top}`);
@@ -84,21 +97,23 @@ export function paintCharacter(ctx, ox, oy, character, outfit, _scale = 1, time 
     if (hat) blitSprite(ctx, hat, ox, oy + bob);
   }
 
-  if (outfit.accessory === "scarf") {
-    ctx.fillStyle = PAL.v;
-    ctx.fillRect(ox + 11, oy + 20 + bob, 10, 2);
-    ctx.fillRect(ox + 19, oy + 22 + bob, 3, 8);
+  if (outfit.accessory === "sneakers") {
+    ctx.fillStyle = PAL.w;
+    ctx.fillRect(ox + 10, oy + 45 + bob, 5, 2);
+    ctx.fillRect(ox + 17, oy + 45 + bob, 5, 2);
   }
-  if (outfit.accessory === "badge") {
-    ctx.fillStyle = PAL.x;
-    ctx.fillRect(ox + 20, oy + 24 + bob, 3, 3);
+  if (outfit.accessory === "walkman") {
+    ctx.fillStyle = PAL["2"];
+    ctx.fillRect(ox + 20, oy + 26 + bob, 5, 4);
+    ctx.fillStyle = PAL.w;
+    ctx.fillRect(ox + 21, oy + 27 + bob, 2, 1);
   }
 }
 
 export function mountPreview(el, character, outfit, time = 0) {
   const scale = 4;
-  const w = 32 * scale + 8;
-  const h = 48 * scale + 8;
+  const w = 32 * scale + 16;
+  const h = 48 * scale + 16;
   let c = el;
   if (el.tagName !== "CANVAS") {
     c = document.createElement("canvas");
@@ -109,12 +124,43 @@ export function mountPreview(el, character, outfit, time = 0) {
   c.className = "preview";
   const ctx = c.getContext("2d");
   ctx.imageSmoothingEnabled = false;
-  for (let y = 0; y < h; y += 4) {
-    for (let x = 0; x < w; x += 4) {
-      ctx.fillStyle = ((x + y) / 4) % 2 ? PAL["3"] : PAL["2"];
-      ctx.fillRect(x, y, 4, 4);
-    }
-  }
+  // sunny bedroom corner: flat fills, lived-in props
+  ctx.fillStyle = PAL["7"];
+  ctx.fillRect(0, 0, w, Math.floor(h * 0.58));
+  ctx.fillStyle = PAL.d;
+  ctx.fillRect(0, Math.floor(h * 0.58), w, h);
+  // carpet edge strip (uneven)
+  ctx.fillStyle = PAL.s;
+  ctx.fillRect(0, Math.floor(h * 0.58), w, 3);
+  ctx.fillStyle = PAL.r;
+  ctx.fillRect(12, Math.floor(h * 0.58) + 1, 18, 1);
+  // window with blinds (flat yellow bars)
+  ctx.fillStyle = PAL.y;
+  ctx.fillRect(w - 42, 6, 34, 52);
+  ctx.fillStyle = PAL["9"];
+  for (let i = 0; i < 6; i++) ctx.fillRect(w - 40, 10 + i * 8, 30, 3);
+  ctx.fillStyle = PAL["2"];
+  ctx.fillRect(w - 42, 6, 34, 2);
+  // crooked picture frame
+  ctx.fillStyle = PAL.c;
+  ctx.fillRect(10, 14, 22, 18);
+  ctx.fillStyle = PAL["8"];
+  ctx.fillRect(12, 16, 18, 14);
+  ctx.fillStyle = PAL.t;
+  ctx.fillRect(14, 18, 8, 8);
+  ctx.fillStyle = PAL.w;
+  ctx.fillRect(24, 20, 4, 6);
+  // houseplant pot
+  ctx.fillStyle = PAL.t;
+  ctx.fillRect(4, Math.floor(h * 0.58) - 22, 10, 14);
+  ctx.fillStyle = PAL.c;
+  ctx.fillRect(5, Math.floor(h * 0.58) - 10, 8, 8);
+  // dust mote dots (flat pixels)
+  ctx.fillStyle = PAL["8"];
+  ctx.fillRect(w - 50, 28, 1, 1);
+  ctx.fillRect(w - 46, 40, 1, 1);
+  ctx.fillRect(w - 54, 36, 1, 1);
+
   const tmp = document.createElement("canvas");
   tmp.width = 32;
   tmp.height = 48;
@@ -122,6 +168,6 @@ export function mountPreview(el, character, outfit, time = 0) {
   tctx.imageSmoothingEnabled = false;
   paintCharacter(tctx, 0, 0, character, outfit, 1, time);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(tmp, 0, 0, 32, 48, 4, 4, 32 * scale, 48 * scale);
+  ctx.drawImage(tmp, 0, 0, 32, 48, 8, 8, 32 * scale, 48 * scale);
   return c;
 }

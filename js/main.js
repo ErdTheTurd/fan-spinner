@@ -4,6 +4,7 @@ import { initCreator } from "./creator.js";
 import { initDressup } from "./dressup.js";
 import { createGame } from "./game.js";
 import { warmCharacterCache, mountPreview } from "./character.js";
+import { loadMutePref, setMuted, isMuted, unlockAudio, blip, blipOk } from "./audio.js";
 
 const screens = {
   intro: document.getElementById("screen-intro"),
@@ -12,6 +13,22 @@ const screens = {
   menu: document.getElementById("screen-menu"),
   game: document.getElementById("screen-game"),
   gameover: document.getElementById("screen-gameover"),
+};
+
+const muteBtn = document.getElementById("mute-toggle");
+
+function refreshMuteLabel() {
+  muteBtn.textContent = isMuted() ? "SOUND OFF" : "SOUND ON";
+  muteBtn.hidden = false;
+}
+
+loadMutePref();
+refreshMuteLabel();
+muteBtn.onclick = () => {
+  unlockAudio();
+  setMuted(!isMuted());
+  refreshMuteLabel();
+  blip();
 };
 
 function show(name) {
@@ -29,6 +46,7 @@ function finishIntro() {
 function openCreatorFlow(firstRun) {
   show("creator");
   initCreator(() => {
+    blipOk();
     const d = loadSave();
     d.completedCreator = true;
     writeSave(d);
@@ -57,33 +75,42 @@ const game = createGame(canvas, (result) => {
   const u = document.getElementById("go-unlock");
   if (result.unlocks.length) {
     u.hidden = false;
-    u.textContent = `UNLOCKED: ${result.unlocks.join(", ").toUpperCase()}`;
+    u.textContent = `NEW: ${result.unlocks.join(", ").toUpperCase()}`;
   } else u.hidden = true;
 });
 
 function startGame() {
+  unlockAudio();
   show("game");
   game.layout();
   game.start();
 }
 
-document.getElementById("btn-menu-play").onclick = startGame;
-document.getElementById("btn-menu-dress").onclick = () => {
+function clickBlip(fn) {
+  return (...args) => {
+    unlockAudio();
+    blip();
+    return fn(...args);
+  };
+}
+
+document.getElementById("btn-menu-play").onclick = clickBlip(startGame);
+document.getElementById("btn-menu-dress").onclick = clickBlip(() => {
   show("dressup");
   initDressup(startGame, () => {
     show("creator");
     initCreator(gotoMenu);
   });
-};
-document.getElementById("btn-menu-story").onclick = () => {
+});
+document.getElementById("btn-menu-story").onclick = clickBlip(() => {
   show("intro");
   runIntro(gotoMenu);
-};
-document.getElementById("btn-retry").onclick = startGame;
-document.getElementById("btn-go-menu").onclick = () => {
+});
+document.getElementById("btn-retry").onclick = clickBlip(startGame);
+document.getElementById("btn-go-menu").onclick = clickBlip(() => {
   game.stop();
   gotoMenu();
-};
+});
 
 const save = loadSave();
 if (!save.seenIntro) {

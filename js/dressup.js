@@ -32,7 +32,7 @@ export async function initDressup(onPlay, onBack) {
 
   function paint() {
     const data = loadSave();
-    hint.textContent = `BEST ${data.bestScore} — EARN SCORE TO UNLOCK`;
+    hint.textContent = `BEST ${data.bestScore}. SCORE TO UNLOCK.`;
     mountPreview(preview, data.character, outfit, performance.now() - t0);
 
     const tabRow = document.createElement("div");

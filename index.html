@@ -8,6 +8,7 @@
 </head>
 <body>
   <div id="boot">LOADING SPRITES...</div>
+  <button type="button" id="mute-toggle" hidden>SOUND ON</button>
   <div id="app" hidden>
     <section id="screen-intro" class="screen" hidden>
       <canvas id="intro-canvas" width="384" height="216"></canvas>
@@ -19,7 +20,7 @@
 
     <section id="screen-creator" class="screen" hidden>
       <h1 class="pix-title">MAKE YOURSELF</h1>
-      <p class="pix-sub">WAREHOUSE CREW ID</p>
+      <p class="pix-sub">LIVING ROOM CREW</p>
       <div class="creator-grid">
         <canvas id="creator-preview" class="preview" width="136" height="200"></canvas>
         <div class="creator-side">
@@ -44,20 +45,22 @@
     </section>
 
     <section id="screen-menu" class="screen" hidden>
-      <h1 class="pix-title big">FAN SPINNER</h1>
-      <p class="pix-sub">HOLD ON. THAT'S THE PLAN.</p>
-      <canvas id="menu-preview" class="preview" width="136" height="200"></canvas>
-      <div class="pix-actions col">
-        <button type="button" class="pix-btn primary" id="btn-menu-play">HOLD AND SPIN</button>
-        <button type="button" class="pix-btn" id="btn-menu-dress">OUTFITS</button>
-        <button type="button" class="pix-btn" id="btn-menu-story">STORY</button>
+      <div class="menu-tv">
+        <h1 class="pix-title big">FAN SPINNER</h1>
+        <p class="pix-sub">PAPER AIRPLANE. BAD IDEA.</p>
+        <canvas id="menu-preview" class="preview" width="136" height="200"></canvas>
+        <div class="menu-remote pix-actions col">
+          <button type="button" class="pix-btn primary" id="btn-menu-play">HOLD AND SPIN</button>
+          <button type="button" class="pix-btn" id="btn-menu-dress">OUTFITS</button>
+          <button type="button" class="pix-btn" id="btn-menu-story">STORY</button>
+        </div>
       </div>
     </section>
 
     <section id="screen-game" class="screen" hidden>
       <div class="game-wrap">
         <canvas id="game-canvas" width="384" height="216"></canvas>
-        <button type="button" class="pix-btn inward hud-btn" id="btn-shift-in">INWARD</button>
+        <button type="button" class="pix-btn inward hud-btn" id="btn-shift-in">IN</button>
       </div>
     </section>
 
@@ -66,13 +69,13 @@
         <h2 class="pix-title">YOU FLEW</h2>
         <p class="pix-sub" id="go-flavor"></p>
         <dl class="go-stats">
-          <div><dt>SURVIVED</dt><dd id="go-time">0S</dd></div>
+          <div><dt>TIME</dt><dd id="go-time">0S</dd></div>
           <div><dt>TURNS</dt><dd id="go-spins">0</dd></div>
           <div><dt>SCORE</dt><dd id="go-score">0</dd></div>
         </dl>
         <p id="go-unlock" class="unlock" hidden></p>
         <div class="pix-actions">
-          <button type="button" class="pix-btn primary" id="btn-retry">RETRY</button>
+          <button type="button" class="pix-btn primary" id="btn-retry">AGAIN</button>
           <button type="button" class="pix-btn" id="btn-go-menu">MENU</button>
         </div>
       </div>

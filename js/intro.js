@@ -3,6 +3,7 @@ import { C, PAL } from "./palette.js";
 import { drawFont, wrapFont } from "./font.js";
 import { loadSave } from "./storage.js";
 import { warmCharacterCache, paintCharacter } from "./character.js";
+import { unlockAudio, blip } from "./audio.js";
 
 const W = 384;
 const H = 216;
@@ -26,31 +27,20 @@ export async function runIntro(onDone) {
 
   const panels = [
     {
-      caption: `${n} PROMISED A QUICK THERMOSTAT FIX. FORTY FEET UP BY A PICKLE-TRUCK FAN.`,
-      draw(ctx) {
-        blitSprite(ctx, bgs[0], 92, 8);
-        // character acting — standing looking up
-              },
+      caption: `${n} SPOTTED A PAPER AIRPLANE STUCK ON THE CEILING FAN. TWO SECONDS, THEY SAID.`,
+      i: 0,
     },
     {
-      caption: `${n}'S LADDER WAS SHORT. REACH WAS AMBITIOUS. YOGURT HELMET: WISE.`,
-      draw(ctx) {
-        blitSprite(ctx, bgs[1], 92, 8);
-              },
+      caption: `COFFEE TABLE. STEPLADDER. STRETCH. THE PLANE WAS SO CLOSE. THE WALL SWITCH WAS CLOSER.`,
+      i: 1,
     },
     {
-      caption: `CLICK. NOT THE THERMOSTAT — THE FAN. ${n} GRABBED ON.`,
-      draw(ctx) {
-        blitSprite(ctx, bgs[2], 92, 8);
-              },
+      caption: `SOMEONE HIT HIGH. THE ROOM WENT BLUR. ${n} GRABBED A WOOD BLADE AND HELD ON.`,
+      i: 2,
     },
     {
-      caption: `NOW ${n} SPINS FOR GLORY. HOLD ON. THAT CUP ISN'T RATED FOR THIS.`,
-      draw(ctx) {
-        blitSprite(ctx, bgs[3], 92, 8);
-        drawFont(ctx, "FAN SPINNER", 120, 42, C.warn, 1);
-        drawFont(ctx, "HOLD ON", 130, 80, C.gold, 1);
-      },
+      caption: `NOW ${n} RIDES THE LIVING ROOM CAROUSEL. HOLD TIGHT. REMOTE IS SOMEWHERE DOWN THERE.`,
+      i: 3,
     },
   ];
 
@@ -80,38 +70,48 @@ export async function runIntro(onDone) {
     const scale = layout();
     const dctx = display.getContext("2d");
     dctx.imageSmoothingEnabled = false;
-    bctx.fillStyle = PAL["1"];
+    bctx.fillStyle = PAL["7"];
     bctx.fillRect(0, 0, W, H);
-    // wood frame border
-    bctx.fillStyle = PAL["6"];
+    // wood frame
+    bctx.fillStyle = PAL.c;
     bctx.fillRect(4, 4, W - 8, H - 8);
-    bctx.fillStyle = PAL["2"];
-    bctx.fillRect(8, 8, W - 16, H - 16);
-    panels[i].draw(bctx);
-    // character on panel 0-2 drawn small — upscale blit
+    bctx.fillStyle = PAL["8"];
+    bctx.fillRect(10, 10, W - 20, H - 20);
+
+    blitSprite(bctx, bgs[panels[i].i], 82, 12);
     if (i < 3) {
       const tmp = document.createElement("canvas");
       tmp.width = 32;
       tmp.height = 48;
       const tctx = tmp.getContext("2d");
-      const outfit = i === 1 ? { ...save.outfit, hat: "cap" } : save.outfit;
+      const outfit = i === 1 ? { ...save.outfit, hat: "backwards-cap" } : save.outfit;
       paintCharacter(tctx, 0, 0, save.character, outfit, 1, 0);
       bctx.imageSmoothingEnabled = false;
-      const px = i === 0 ? 110 : i === 1 ? 148 : 210;
-      const py = i === 0 ? 48 : i === 1 ? 22 : 35;
+      const px = i === 0 ? 100 : i === 1 ? 140 : 200;
+      const py = i === 0 ? 40 : i === 1 ? 18 : 30;
       bctx.drawImage(tmp, 0, 0, 32, 48, px, py, 64, 96);
+    } else {
+      drawFont(bctx, "FAN SPINNER", 120, 48, C.mauve, 1);
+      drawFont(bctx, "HOLD ON!", 140, 78, C.warn, 1);
     }
-    blitSprite(bctx, textbox, 12, H - 56);
-    const lines = wrapFont(panels[i].caption, 50);
-    lines.slice(0, 3).forEach((ln, li) => drawFont(bctx, ln, 22, H - 48 + li * 12, C.text, 1));
+
+    blitSprite(bctx, textbox, 12, H - 60);
+    const lines = wrapFont(panels[i].caption, 48);
+    lines.slice(0, 3).forEach((ln, li) => drawFont(bctx, ln, 22, H - 50 + li * 12, C.text, 1));
     dctx.drawImage(buffer, 0, 0, W, H, 0, 0, W * scale, H * scale);
     document.getElementById("btn-intro-next").textContent = i === panels.length - 1 ? "GO" : "NEXT";
   }
 
   document.getElementById("btn-intro-next").onclick = () => {
+    unlockAudio();
+    blip();
     i += 1;
     show();
   };
-  document.getElementById("btn-skip-intro").onclick = () => onDone();
+  document.getElementById("btn-skip-intro").onclick = () => {
+    unlockAudio();
+    blip();
+    onDone();
+  };
   show();
 }

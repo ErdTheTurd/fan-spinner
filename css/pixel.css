@@ -1,21 +1,21 @@
-/* No web font templates — UI uses canvas bitmap font; DOM uses tiny monospace fallback */
 * { box-sizing: border-box; image-rendering: pixelated; image-rendering: crisp-edges; }
 
 html, body {
   margin: 0;
   min-height: 100%;
-  background: #0b0a10;
-  color: #f2e6c4;
+  background: #e0d0b0;
+  color: #4a3020;
   font-family: ui-monospace, "Cascadia Mono", "Courier New", monospace;
   font-size: 11px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
 #boot {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  color: #b89a66;
+  color: #8a5c34;
+  background: #fff6dc;
 }
 #boot[hidden], #app[hidden] { display: none !important; }
 
@@ -25,7 +25,30 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 8px;
+  background: #e0d0b0;
+  position: relative;
 }
+
+/* sticky-note mute in the corner of the "room" */
+#mute-toggle {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 20;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  color: #4a3020;
+  background: #ffe08a;
+  border: 2px solid #a87448;
+  border-radius: 0;
+  padding: 6px 8px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #8a5c34;
+  transform: rotate(2deg);
+  text-transform: uppercase;
+}
+#mute-toggle:active { transform: rotate(2deg) translate(1px, 1px); box-shadow: none; }
 
 .screen[hidden] { display: none !important; }
 .screen {
@@ -39,67 +62,103 @@ html, body {
 
 .pix-title {
   margin: 0;
-  font-size: 13px;
-  color: #e87840;
+  font-size: 14px;
+  color: #c04070;
   text-align: center;
   font-weight: 700;
 }
-.pix-title.big { font-size: 16px; color: #c04040; }
-.pix-sub { margin: 0; color: #9a8055; text-align: center; font-size: 10px; }
+.pix-title.big { font-size: 16px; color: #c04070; }
+.pix-sub { margin: 0; color: #8a5c34; text-align: center; font-size: 10px; }
 
 .pix-btn {
   font-family: inherit;
   font-size: 10px;
   font-weight: 700;
-  color: #f2e6c4;
-  background: #3e4a55;
-  border: 2px solid #7a8c9a;
+  color: #4a3020;
+  background: #f0e4c8;
+  border: 2px solid #a87448;
   border-radius: 0;
   padding: 8px 12px;
   cursor: pointer;
-  box-shadow: 2px 2px 0 #0b0a10;
+  box-shadow: 2px 2px 0 #8a5c34;
   text-transform: uppercase;
 }
 .pix-btn:active { transform: translate(2px, 2px); box-shadow: none; }
-.pix-btn.primary { background: #3a6e48; border-color: #6ab070; color: #f2e6c4; }
+.pix-btn.primary { background: #48a898; border-color: #308878; color: #fff6dc; }
 .pix-btn.inward {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  right: 8px;
+  bottom: 8px;
   z-index: 2;
-  background: #6e3424;
-  border-color: #e87840;
+  background: #e87898;
+  border-color: #c04070;
+  color: #fff6dc;
+  font-size: 9px;
+  padding: 6px 10px;
 }
 
 .pix-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .pix-actions.col { flex-direction: column; width: min(260px, 100%); }
 .pix-actions.col .pix-btn { width: 100%; }
 
+/* TV bezel around character preview */
 .preview {
-  border: 2px solid #7a6544;
-  background: #16131f;
+  border: 6px solid #5a6480;
+  border-bottom-width: 14px;
+  background: #fff6dc;
   image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  box-shadow: 3px 3px 0 #0b0a10;
+  box-shadow: 3px 3px 0 #3d4660;
+  position: relative;
+}
+.preview::after {
+  content: "CRT";
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 7px;
+  color: #c8b090;
+  letter-spacing: 0.15em;
 }
 
+/* cereal-box creator panel */
 .creator-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 18px;
   justify-content: center;
   width: 100%;
+  align-items: flex-start;
 }
-.creator-side { flex: 1 1 260px; max-width: 440px; display: flex; flex-direction: column; gap: 8px; }
+.creator-side {
+  flex: 1 1 260px;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f0e4c8;
+  border: 4px solid #c04070;
+  border-left: 10px solid #e05040;
+  padding: 10px 12px 12px 14px;
+  box-shadow: 4px 4px 0 #8a5c34;
+  transform: rotate(-0.4deg);
+}
+.creator-side::before {
+  content: "CREW CARD";
+  font-size: 8px;
+  color: #c04070;
+  letter-spacing: 0.12em;
+  margin-bottom: 2px;
+}
 
-.pix-label { color: #9a8055; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase; }
+.pix-label { color: #8a5c34; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: 700; }
 .pix-input {
   width: 100%;
   font-family: inherit;
   font-size: 12px;
-  color: #f2e6c4;
-  background: #16131f;
-  border: 2px solid #5a6a78;
+  color: #4a3020;
+  background: #fff6dc;
+  border: 2px solid #c49060;
   border-radius: 0;
   padding: 8px;
   text-transform: uppercase;
@@ -111,25 +170,25 @@ html, body {
   font-family: inherit;
   font-size: 9px;
   font-weight: 700;
-  color: #f2e6c4;
-  background: #16131f;
-  border: 2px solid #5a6a78;
+  color: #4a3020;
+  background: #fff6dc;
+  border: 2px solid #c49060;
   border-radius: 0;
   padding: 6px 8px;
   cursor: pointer;
   min-height: 26px;
   text-transform: uppercase;
 }
-.pix-chip.on { background: #b89a66; color: #0b0a10; border-color: #f2e6c4; }
+.pix-chip.on { background: #ffe08a; border-color: #4a3020; }
 .pix-chip.swatch { width: 26px; min-width: 26px; padding: 0; }
 
 .pix-outfit {
   font-family: inherit;
   font-size: 9px;
   font-weight: 700;
-  color: #f2e6c4;
-  background: #16131f;
-  border: 2px solid #5a6a78;
+  color: #4a3020;
+  background: #fff6dc;
+  border: 2px solid #c49060;
   border-radius: 0;
   padding: 8px;
   cursor: pointer;
@@ -137,53 +196,122 @@ html, body {
   flex-direction: column;
   gap: 4px;
   align-items: flex-start;
-  min-width: 108px;
+  min-width: 110px;
   text-transform: uppercase;
 }
-.pix-outfit.on { background: #b89a66; color: #0b0a10; }
-.pix-outfit.locked { background: #242033; cursor: not-allowed; }
+.pix-outfit.on { background: #ffe08a; border-color: #4a3020; }
+.pix-outfit.locked { background: #e0d0b0; cursor: not-allowed; }
 .pix-outfit .need {
   font-size: 8px;
-  color: #e87840;
-  border: 1px dashed #9a8055;
+  color: #c04070;
+  border: 1px dashed #a87448;
   padding: 2px 4px;
+  background: #fff6dc;
 }
 
-.dress-panel { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 8px; }
+/* wardrobe as closet door / VCR face */
+.dress-panel {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #d4c4a8;
+  border: 4px solid #6a4428;
+  border-top: 10px solid #8a5c34;
+  padding: 10px;
+  box-shadow: 3px 3px 0 #4a3020;
+  transform: rotate(0.3deg);
+}
+.dress-panel::before {
+  content: "CLOSET";
+  font-size: 8px;
+  color: #6a4428;
+  letter-spacing: 0.2em;
+  align-self: flex-start;
+}
+
 .game-wrap { position: relative; display: inline-block; }
 
 #game-canvas, #intro-canvas {
   display: block;
   image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  border: 2px solid #7a6544;
-  background: #0b0a10;
+  border: 4px solid #6a4428;
+  background: #fff6dc;
   touch-action: none;
-  box-shadow: 4px 4px 0 #0b0a10;
+  box-shadow: 3px 3px 0 #4a3020;
 }
 
-.go-box {
-  background: #16131f;
-  border: 2px solid #7a6544;
-  padding: 14px;
-  max-width: 380px;
+/* menu as living-room TV remote + CRT */
+.menu-tv {
+  background: #5a6480;
+  border: 5px solid #3d4660;
+  padding: 10px 12px 16px;
+  box-shadow: 4px 4px 0 #2a3048;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 340px;
   width: 100%;
-  text-align: center;
-  box-shadow: 4px 4px 0 #0b0a10;
+  transform: rotate(-0.5deg);
 }
-.go-stats { margin: 12px 0; }
+.menu-tv .pix-title { color: #fff6dc; }
+.menu-tv .pix-sub { color: #c8b090; }
+.menu-remote {
+  background: #c49060;
+  border: 3px solid #6a4428;
+  padding: 8px;
+  width: 100%;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 2px 2px 0 #4a3020;
+  transform: rotate(1.2deg);
+  align-self: flex-end;
+  margin-right: 8px;
+}
+.menu-remote .pix-btn { width: 100%; box-shadow: 1px 1px 0 #4a3020; }
+
+/* game-over as sticky note on fridge */
+.go-box {
+  background: #ffe08a;
+  border: 2px solid #a87448;
+  padding: 14px 16px;
+  max-width: 360px;
+  width: 100%;
+  text-align: left;
+  box-shadow: 3px 3px 0 #8a5c34;
+  transform: rotate(-1.5deg);
+  position: relative;
+}
+.go-box::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 40%;
+  width: 28px;
+  height: 10px;
+  background: #e87898;
+  border: 1px solid #c04070;
+  opacity: 0.9;
+}
+.go-box .pix-title { text-align: left; color: #4a3020; }
+.go-box .pix-sub { text-align: left; }
+.go-stats { margin: 10px 0; }
 .go-stats div {
   display: flex;
   justify-content: space-between;
-  border-bottom: 1px dashed #5a5048;
+  border-bottom: 1px dashed #c49060;
   padding: 4px 0;
   font-size: 10px;
 }
-.go-stats dd { margin: 0; color: #f0c050; }
+.go-stats dd { margin: 0; color: #c04070; font-weight: 700; }
 .unlock {
-  background: #f0c050;
-  color: #0b0a10;
-  border: 2px solid #f2e6c4;
+  background: #fff6dc;
+  color: #4a3020;
+  border: 2px dashed #a87448;
   padding: 6px;
   font-size: 9px;
   font-weight: 700;
