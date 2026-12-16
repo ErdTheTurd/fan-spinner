@@ -1,1 +1,82 @@
-delete me
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>FAN SPINNER</title>
+  <link rel="stylesheet" href="css/pixel.css" />
+</head>
+<body>
+  <div id="app">
+    <section id="screen-intro" class="screen" hidden>
+      <canvas id="intro-canvas" width="384" height="216"></canvas>
+      <div class="pix-actions">
+        <button type="button" class="pix-btn" id="btn-skip-intro">SKIP</button>
+        <button type="button" class="pix-btn primary" id="btn-intro-next">NEXT</button>
+      </div>
+    </section>
+
+    <section id="screen-creator" class="screen" hidden>
+      <h1 class="pix-title">MAKE YOURSELF</h1>
+      <p class="pix-sub">PIXEL PAL — SNIP YOUR STATS</p>
+      <div class="creator-grid">
+        <canvas id="creator-preview" class="preview" width="112" height="160"></canvas>
+        <div class="creator-side">
+          <label class="pix-label">NAME
+            <input id="creator-name" class="pix-input" maxlength="12" placeholder="PIP" autocomplete="off" />
+          </label>
+          <div id="creator-options"></div>
+          <button type="button" class="pix-btn primary" id="btn-creator-done">LOOKS GOOD</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-dressup" class="screen" hidden>
+      <h1 class="pix-title">WARDROBE</h1>
+      <p class="pix-sub" id="dressup-unlock-hint"></p>
+      <canvas id="dressup-preview" class="preview" width="112" height="160"></canvas>
+      <div id="dressup-tabs" class="dress-panel"></div>
+      <div class="pix-actions">
+        <button type="button" class="pix-btn primary" id="btn-dressup-play">SPIN!</button>
+        <button type="button" class="pix-btn" id="btn-dressup-back">FACE</button>
+      </div>
+    </section>
+
+    <section id="screen-menu" class="screen" hidden>
+      <h1 class="pix-title big">FAN SPINNER</h1>
+      <p class="pix-sub">HOLD ON. THAT'S THE PLAN.</p>
+      <canvas id="menu-preview" class="preview" width="72" height="104"></canvas>
+      <div class="pix-actions col">
+        <button type="button" class="pix-btn primary" id="btn-menu-play">HOLD &amp; SPIN</button>
+        <button type="button" class="pix-btn" id="btn-menu-dress">OUTFITS</button>
+        <button type="button" class="pix-btn" id="btn-menu-story">STORY</button>
+      </div>
+    </section>
+
+    <section id="screen-game" class="screen" hidden>
+      <div class="game-wrap">
+        <canvas id="game-canvas" width="384" height="216"></canvas>
+        <button type="button" class="pix-btn inward pix-btn" id="btn-shift-in">INWARD</button>
+      </div>
+    </section>
+
+    <section id="screen-gameover" class="screen" hidden>
+      <div class="go-box">
+        <h2 class="pix-title">YOU FLEW!</h2>
+        <p class="pix-sub" id="go-flavor"></p>
+        <dl class="go-stats">
+          <div><dt>SURVIVED</dt><dd id="go-time">0S</dd></div>
+          <div><dt>TURNS</dt><dd id="go-spins">0</dd></div>
+          <div><dt>SCORE</dt><dd id="go-score">0</dd></div>
+        </dl>
+        <p id="go-unlock" class="unlock" hidden></p>
+        <div class="pix-actions">
+          <button type="button" class="pix-btn primary" id="btn-retry">RETRY</button>
+          <button type="button" class="pix-btn" id="btn-go-menu">MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
