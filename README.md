@@ -1,10 +1,14 @@
 # Fan Spinner
 
-16-bit style browser game: first-person grip survival on a giant warehouse fan.
+16-bit style **first-person** fan-grip survival game. Static HTML/CSS/JS.
 
-Static HTML / CSS / JS — no build step. Internal render **384×216**, integer nearest-neighbor scale.
+## Art pipeline
 
-## Run locally
+Sprites live in `sprites/**/*.txt` as palette-indexed pixel grids.
+`js/spritemap.js` loads them and blits with optional remaps (skin / sleeve / gloves).
+Internal resolution **384×216**, integer nearest-neighbor scale.
+
+## Run
 
 ```bash
 python3 -m http.server 8765
@@ -14,17 +18,4 @@ Open http://localhost:8765
 
 ## GitHub Pages
 
-Settings → Pages → Deploy from branch `main` / root. No build command.
-
-## Controls
-
-- Hold (mouse / touch / Space) to grip
-- Release to recover stamina (you slide toward the tip)
-- A/D or ←→ or **INWARD** to scoot toward the hub
-- Survive speed surges; fall off = game over
-
-Save data: `localStorage` key `fan-spinner-v2`.
-
-## Font
-
-`fonts/press-start-2p-latin-400-normal.woff2` — [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (SIL OFL). See `fonts/FONT_LICENSE.txt`. In-game HUD also uses a hand-made 5×7 bitmap font.
+Deploy `main` from `/` (root). No build step.

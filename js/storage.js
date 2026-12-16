@@ -1,4 +1,4 @@
-const KEY = "fan-spinner-v2";
+const KEY = "fan-spinner-v3";
 
 const defaults = {
   seenIntro: false,
@@ -6,9 +6,9 @@ const defaults = {
   character: {
     name: "Pip",
     body: "round",
-    skin: "B",
+    skin: "warm",
     hairStyle: "bob",
-    hairColor: "G",
+    hairColor: "brown",
     eyes: "wide",
     mouth: "smile",
   },

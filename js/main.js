@@ -3,7 +3,7 @@ import { runIntro } from "./intro.js";
 import { initCreator } from "./creator.js";
 import { initDressup } from "./dressup.js";
 import { createGame } from "./game.js";
-import { drawPortrait } from "./sprites.js";
+import { warmCharacterCache, mountPreview } from "./character.js";
 
 const screens = {
   intro: document.getElementById("screen-intro"),
@@ -40,22 +40,11 @@ function openCreatorFlow(firstRun) {
   });
 }
 
-function paintMenuPreview() {
-  const save = loadSave();
-  const c = document.getElementById("menu-preview");
-  const s = 2;
-  c.width = 32 * s + 8;
-  c.height = 48 * s + 8;
-  const ctx = c.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = "#1a1c2c";
-  ctx.fillRect(0, 0, c.width, c.height);
-  drawPortrait(ctx, 4, 2, save.character, save.outfit, s);
-}
-
-function gotoMenu() {
+async function gotoMenu() {
   show("menu");
-  paintMenuPreview();
+  await warmCharacterCache();
+  const save = loadSave();
+  mountPreview(document.getElementById("menu-preview"), save.character, save.outfit, 0);
 }
 
 const canvas = document.getElementById("game-canvas");

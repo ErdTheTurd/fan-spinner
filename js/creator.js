@@ -1,8 +1,9 @@
 import {
-  SKIN, HAIR_COLORS, BODY_SHAPES, HAIR_STYLES, EYE_STYLES, MOUTH_STYLES, PAL,
+  SKIN_TONES, HAIR_COLORS, BODY_SHAPES, HAIR_STYLES, EYE_STYLES, MOUTH_STYLES, PAL,
 } from "./palette.js";
-import { drawPortrait } from "./sprites.js";
+import { warmCharacterCache, mountPreview } from "./character.js";
 import { loadSave, writeSave } from "./storage.js";
+import { loadSprite, blitSprite } from "./spritemap.js";
 
 function chipRow(parent, label, options, current, onPick, render) {
   const wrap = document.createElement("div");
@@ -17,9 +18,8 @@ function chipRow(parent, label, options, current, onPick, render) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "pix-chip";
-    const id = typeof opt === "string" ? opt : opt.id || opt.ch;
-    const match = current === opt || current === id || current === opt.ch;
-    if (match) btn.classList.add("on");
+    const id = typeof opt === "string" ? opt : opt.id;
+    if (current === id || current === opt) btn.classList.add("on");
     if (render) render(btn, opt);
     else btn.textContent = String(id).toUpperCase();
     btn.onclick = () => onPick(opt);
@@ -29,52 +29,49 @@ function chipRow(parent, label, options, current, onPick, render) {
   parent.appendChild(wrap);
 }
 
-export function initCreator(onDone) {
+export async function initCreator(onDone) {
+  await warmCharacterCache();
+  const frame = await loadSprite("sprites/ui/frame_wood.txt");
   const save = loadSave();
   let character = { ...save.character };
   const preview = document.getElementById("creator-preview");
   const opts = document.getElementById("creator-options");
   const nameInput = document.getElementById("creator-name");
   nameInput.value = character.name || "Pip";
+  let t0 = performance.now();
+  let raf = 0;
 
   function paint() {
     character.name = (nameInput.value || "Pip").trim() || "Pip";
-    const s = 3;
-    const w = 32 * s + 16;
-    const h = 48 * s + 16;
-    preview.width = w;
-    preview.height = h;
-    const ctx = preview.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#1a1c2c";
-    ctx.fillRect(0, 0, w, h);
-    // checker bg
-    for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) {
-      ctx.fillStyle = ((x + y) / 8) % 2 ? "#333c57" : "#1a1c2c";
-      ctx.fillRect(x, y, 8, 8);
-    }
-    drawPortrait(ctx, 8, 4, character, save.outfit, s);
-
+    mountPreview(preview, character, save.outfit, performance.now() - t0);
     opts.replaceChildren();
     chipRow(opts, "BODY", BODY_SHAPES, character.body, (v) => { character.body = v; paint(); });
-    chipRow(opts, "SKIN", SKIN, character.skin, (v) => { character.skin = v.ch; paint(); }, (btn, opt) => {
-      btn.style.background = PAL[opt.ch];
+    chipRow(opts, "SKIN", SKIN_TONES, character.skin, (v) => { character.skin = v.id; paint(); }, (btn, opt) => {
+      btn.classList.add("swatch");
+      const m = opt.map;
+      const ch = m.h || m.g || "h";
+      btn.style.background = PAL[ch] || PAL.h;
       btn.textContent = "";
       btn.title = opt.id;
-      btn.classList.add("swatch");
     });
     chipRow(opts, "HAIR", HAIR_STYLES, character.hairStyle, (v) => { character.hairStyle = v; paint(); });
-    chipRow(opts, "HAIR COLOR", HAIR_COLORS, character.hairColor, (v) => { character.hairColor = v.ch; paint(); }, (btn, opt) => {
+    chipRow(opts, "HAIR COLOR", HAIR_COLORS, character.hairColor, (v) => { character.hairColor = v.id; paint(); }, (btn, opt) => {
+      btn.classList.add("swatch");
       btn.style.background = PAL[opt.ch];
       btn.textContent = "";
-      btn.classList.add("swatch");
     });
     chipRow(opts, "EYES", EYE_STYLES, character.eyes, (v) => { character.eyes = v; paint(); });
     chipRow(opts, "MOUTH", MOUTH_STYLES, character.mouth, (v) => { character.mouth = v; paint(); });
   }
 
+  function tick() {
+    mountPreview(preview, character, save.outfit, performance.now() - t0);
+    raf = requestAnimationFrame(tick);
+  }
+
   nameInput.oninput = paint;
   document.getElementById("btn-creator-done").onclick = () => {
+    cancelAnimationFrame(raf);
     const data = loadSave();
     character.name = (nameInput.value || "Pip").trim() || "Pip";
     data.character = character;
@@ -83,4 +80,5 @@ export function initCreator(onDone) {
     onDone();
   };
   paint();
+  raf = requestAnimationFrame(tick);
 }
