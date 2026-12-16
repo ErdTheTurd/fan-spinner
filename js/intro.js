@@ -19,29 +19,15 @@ export async function runIntro(onDone) {
     loadSprite("sprites/intro/panel2_bg.txt"),
     loadSprite("sprites/intro/panel3_bg.txt"),
     loadSprite("sprites/intro/panel4_bg.txt"),
-    loadSprite("sprites/ui/textbox.txt"),
   ]);
-  const textbox = bgs[4];
   const save = loadSave();
   const n = name();
 
   const panels = [
-    {
-      caption: `${n} SPOTTED A PAPER AIRPLANE STUCK ON THE CEILING FAN. TWO SECONDS, THEY SAID.`,
-      i: 0,
-    },
-    {
-      caption: `COFFEE TABLE. STEPLADDER. STRETCH. THE PLANE WAS SO CLOSE. THE WALL SWITCH WAS CLOSER.`,
-      i: 1,
-    },
-    {
-      caption: `SOMEONE HIT HIGH. THE ROOM WENT BLUR. ${n} GRABBED A WOOD BLADE AND HELD ON.`,
-      i: 2,
-    },
-    {
-      caption: `NOW ${n} RIDES THE LIVING ROOM CAROUSEL. HOLD TIGHT. REMOTE IS SOMEWHERE DOWN THERE.`,
-      i: 3,
-    },
+    { caption: `${n} SAW A PAPER PLANE ON THE FAN.`, i: 0, char: true, px: 40, py: 70 },
+    { caption: `STEPLADDER. STRETCH. SOMEONE HIT HIGH.`, i: 1, char: true, px: 30, py: 50 },
+    { caption: `${n} GRABBED THE BLADE AND HELD ON.`, i: 2, char: false },
+    { caption: `HOLD TIGHT. THE ROOM KEEPS SPINNING.`, i: 3, char: false },
   ];
 
   const display = document.getElementById("intro-canvas");
@@ -70,34 +56,30 @@ export async function runIntro(onDone) {
     const scale = layout();
     const dctx = display.getContext("2d");
     dctx.imageSmoothingEnabled = false;
-    bctx.fillStyle = PAL["7"];
+    // lots of cream negative space
+    bctx.fillStyle = PAL["5"];
     bctx.fillRect(0, 0, W, H);
-    // wood frame
-    bctx.fillStyle = PAL.c;
-    bctx.fillRect(4, 4, W - 8, H - 8);
-    bctx.fillStyle = PAL["8"];
-    bctx.fillRect(10, 10, W - 20, H - 20);
 
-    blitSprite(bctx, bgs[panels[i].i], 82, 12);
-    if (i < 3) {
+    const p = panels[i];
+    // panel art centered with breathing room
+    blitSprite(bctx, bgs[p.i], 92, 16);
+    if (p.char) {
       const tmp = document.createElement("canvas");
       tmp.width = 32;
       tmp.height = 48;
       const tctx = tmp.getContext("2d");
-      const outfit = i === 1 ? { ...save.outfit, hat: "backwards-cap" } : save.outfit;
-      paintCharacter(tctx, 0, 0, save.character, outfit, 1, 0);
-      bctx.imageSmoothingEnabled = false;
-      const px = i === 0 ? 100 : i === 1 ? 140 : 200;
-      const py = i === 0 ? 40 : i === 1 ? 18 : 30;
-      bctx.drawImage(tmp, 0, 0, 32, 48, px, py, 64, 96);
-    } else {
-      drawFont(bctx, "FAN SPINNER", 120, 48, C.mauve, 1);
-      drawFont(bctx, "HOLD ON!", 140, 78, C.warn, 1);
+      paintCharacter(tctx, 0, 0, save.character, save.outfit, 1, 0);
+      bctx.drawImage(tmp, 0, 0, 32, 48, p.px, p.py, 48, 72);
     }
 
-    blitSprite(bctx, textbox, 12, H - 60);
-    const lines = wrapFont(panels[i].caption, 48);
-    lines.slice(0, 3).forEach((ln, li) => drawFont(bctx, ln, 22, H - 50 + li * 12, C.text, 1));
+    // simple caption strip
+    bctx.fillStyle = PAL["6"];
+    bctx.fillRect(24, H - 44, W - 48, 28);
+    bctx.fillStyle = PAL["2"];
+    bctx.fillRect(24, H - 44, W - 48, 2);
+    const lines = wrapFont(p.caption, 42);
+    lines.slice(0, 2).forEach((ln, li) => drawFont(bctx, ln, 32, H - 36 + li * 12, C.text, 1));
+
     dctx.drawImage(buffer, 0, 0, W, H, 0, 0, W * scale, H * scale);
     document.getElementById("btn-intro-next").textContent = i === panels.length - 1 ? "GO" : "NEXT";
   }

@@ -16,6 +16,7 @@ export async function initDressup(onPlay, onBack) {
   let tab = "top";
   const preview = document.getElementById("dressup-preview");
   const tabs = document.getElementById("dressup-tabs");
+  const itemsEl = document.getElementById("dressup-items");
   const hint = document.getElementById("dressup-unlock-hint");
   let t0 = performance.now();
   let raf = 0;
@@ -32,31 +33,38 @@ export async function initDressup(onPlay, onBack) {
 
   function paint() {
     const data = loadSave();
-    hint.textContent = `BEST ${data.bestScore}. SCORE TO UNLOCK.`;
+    hint.textContent = `BEST ${data.bestScore}`;
     mountPreview(preview, data.character, outfit, performance.now() - t0);
 
-    const tabRow = document.createElement("div");
-    tabRow.className = "pix-chips";
-    for (const c of CATS) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "pix-chip" + (c.key === tab ? " on" : "");
-      b.textContent = c.key.toUpperCase();
-      b.onclick = () => { tab = c.key; paint(); };
-      tabRow.appendChild(b);
-    }
-    const items = document.createElement("div");
-    items.className = "pix-chips outfit-list";
+    tabs.replaceChildren();
+    const ti = Math.max(0, CATS.findIndex((c) => c.key === tab));
+    const row = document.createElement("div");
+    row.className = "arrow-row";
+    const prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "arrow-btn";
+    prev.textContent = "<";
+    prev.onclick = () => { tab = CATS[(ti - 1 + CATS.length) % CATS.length].key; paint(); };
+    const val = document.createElement("div");
+    val.className = "arrow-val";
+    val.textContent = tab.toUpperCase();
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "arrow-btn";
+    next.textContent = ">";
+    next.onclick = () => { tab = CATS[(ti + 1) % CATS.length].key; paint(); };
+    row.append(prev, val, next);
+    tabs.appendChild(row);
+
+    itemsEl.replaceChildren();
     const cat = CATS.find((c) => c.key === tab);
     for (const item of cat.list) {
       const ok = unlocked(item, data);
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "pix-outfit" + (outfit[cat.key] === item.id ? " on" : "") + (ok ? "" : " locked");
+      btn.className = "dress-item" + (outfit[cat.key] === item.id ? " on" : "") + (ok ? "" : " locked");
       btn.disabled = !ok;
-      const label = document.createElement("span");
-      label.textContent = item.label;
-      btn.appendChild(label);
+      btn.textContent = item.label;
       if (!ok) {
         const badge = document.createElement("span");
         badge.className = "need";
@@ -69,9 +77,8 @@ export async function initDressup(onPlay, onBack) {
         persist();
         paint();
       };
-      items.appendChild(btn);
+      itemsEl.appendChild(btn);
     }
-    tabs.replaceChildren(tabRow, items);
   }
 
   function tick() {

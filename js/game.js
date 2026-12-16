@@ -171,10 +171,10 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function updateHint() {
-    if (time < 3) hint = "HOLD TO GRIP";
-    else if (time < 6.5) hint = "RELEASE TO REST";
-    else if (time < TUTORIAL) hint = "IN / A D TO HUB";
-    else hint = "HOLD  REST  SURGE";
+    if (time < 2.5) hint = "HOLD TO GRIP";
+    else if (time < 5.5) hint = "RELEASE TO REST";
+    else if (time < 8.5) hint = "IN TOWARD HUB";
+    else hint = "";
   }
 
   function shiftInward() {
@@ -284,40 +284,32 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function drawCeiling(a, speed) {
-    ctx.fillStyle = PAL["7"];
+    ctx.fillStyle = PAL["5"];
     ctx.fillRect(0, 0, W, 78);
-    ctx.fillStyle = PAL["8"];
-    ctx.fillRect(0, 0, W, 18);
-    // flat sunbeam bands (no alpha wash)
-    ctx.fillStyle = PAL["9"];
-    for (let i = 0; i < 3; i++) {
-      const x = 40 + i * 70 + ((Math.cos(a + i) * 8) | 0);
-      ctx.fillRect(x, 0, 10, 70);
-    }
-    for (let i = 0; i < 4; i++) {
-      const th = a + i * 1.4 + 0.15 * i;
-      const x = (W / 2 + Math.cos(th) * 150 - 50) | 0;
-      const y = (4 + Math.sin(th) * 8 + (i % 2)) | 0;
-      blitSprite(ctx, assets["sprites/world/truss.txt"], x, y);
-    }
-    for (let i = 0; i < 3; i++) {
-      const th = a * 0.9 + i * 2.1 + 0.07;
-      const x = (W / 2 + Math.cos(th) * 160 - 60) | 0;
-      const y = (18 + Math.sin(th) * 14 + i) | 0;
+    ctx.fillStyle = PAL["6"];
+    ctx.fillRect(0, 0, W, 14);
+    // one sunbeam band
+    ctx.fillStyle = PAL["6"];
+    const beamX = 60 + ((Math.cos(a) * 40) | 0);
+    ctx.fillRect(beamX, 0, 16, 70);
+    // one window sweeping past
+    {
+      const th = a * 0.9;
+      const x = (W / 2 + Math.cos(th) * 140 - 40) | 0;
+      const y = (22 + Math.sin(th) * 10) | 0;
       blitSprite(ctx, assets["sprites/world/wall_window.txt"], x, y);
     }
-    for (let i = 0; i < 2; i++) {
-      const th = a * 1.2 + i * 3.0 + 0.2;
-      const x = (W / 2 + Math.cos(th) * 100 - 12) | 0;
-      const y = (28 + Math.sin(th) * 12) | 0;
+    // one lamp
+    {
+      const th = a * 1.1 + 2;
+      const x = (W / 2 + Math.cos(th) * 90 - 12) | 0;
+      const y = (30 + Math.sin(th) * 8) | 0;
       blitSprite(ctx, assets["sprites/world/lamp.txt"], x, y);
     }
-    const moteX = ((Math.cos(a * 0.7) * 0.5 + 0.5) * (W - 80)) | 0;
-    blitSprite(ctx, assets["sprites/world/skylight.txt"], moteX, 10);
-    if (speed > 2.5) {
-      ctx.fillStyle = PAL["8"];
-      for (let i = 0; i < 5; i++) {
-        const y = 8 + ((a * 35 + i * 11) % 55);
+    if (speed > 3) {
+      ctx.fillStyle = PAL["6"];
+      for (let i = 0; i < 3; i++) {
+        const y = 10 + ((a * 28 + i * 14) % 50);
         ctx.fillRect(0, y, W, 1);
       }
     }
@@ -359,9 +351,8 @@ export function createGame(displayCanvas, onGameOver) {
     const shakeX = phase === "strain" ? Math.round(Math.sin(t * 0.05) * 2) : 0;
     const left = assets[`sprites/hands/left_${phase}.txt`] || assets["sprites/hands/left_grip.txt"];
     const right = assets[`sprites/hands/right_${phase}.txt`] || assets["sprites/hands/right_grip.txt"];
-    // big readable hands (96x72) wrapping blade edge above HUD
-    blitSprite(ctx, left, -2 + shakeX, 128, { remaps });
-    blitSprite(ctx, right, 290 - shakeX, 128, { remaps });
+    blitSprite(ctx, left, 0 + shakeX, 148, { remaps });
+    blitSprite(ctx, right, 304 - shakeX, 148, { remaps });
   }
 
   function drawParticles() {
@@ -373,48 +364,25 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function drawHud() {
-    // VCR OSD style plates
-    blitSprite(ctx, assets["sprites/ui/plate_sm.txt"], 4, 4);
-    drawFont(ctx, "TIME", 10, 8, C.textDim, 1);
-    drawFont(ctx, time.toFixed(1), 10, 16, C.gold, 1);
+    // Minimal: time + grip only
+    drawFont(ctx, time.toFixed(1), 8, 8, C.text, 1);
 
-    blitSprite(ctx, assets["sprites/ui/plate_sm.txt"], 80, 4);
-    drawFont(ctx, "TURN", 88, 8, C.textDim, 1);
-    drawFont(ctx, String(Math.floor(rotations) | 0), 88, 16, C.text, 1);
-
-    blitSprite(ctx, assets["sprites/ui/plate_gauge.txt"], 156, 2);
-    blitSprite(ctx, assets["sprites/ui/gauge.txt"], 162, -2);
-    const ang = -2.2 + (1 - gripBarSmooth) * 2.6;
-    ctx.fillStyle = C.gold;
-    ctx.fillRect(185, 21, 2, 2);
-    ctx.fillStyle = gripBarSmooth < 0.25 ? C.danger : C.gold;
-    for (let i = 0; i < 12; i++) {
-      const px = 186 + Math.cos(ang) * i;
-      const py = 22 + Math.sin(ang) * i;
-      ctx.fillRect(px | 0, py | 0, 1, 1);
-    }
-    drawFont(ctx, "GRIP", 220, 10, C.textDim, 1);
+    drawFont(ctx, "GRIP", W - 64, 8, C.textDim, 1);
     ctx.fillStyle = PAL["2"];
-    ctx.fillRect(220, 20, 48, 6);
+    ctx.fillRect(W - 64, 18, 56, 6);
     ctx.fillStyle = gripBarSmooth < 0.25 ? C.danger : C.chalk;
-    ctx.fillRect(221, 21, Math.floor(46 * gripBarSmooth), 4);
+    ctx.fillRect(W - 63, 19, Math.floor(54 * gripBarSmooth), 4);
 
-    // sticky-note hint strip
-    ctx.fillStyle = PAL["9"];
-    ctx.fillRect(4, H - 18, W - 8, 14);
-    ctx.fillStyle = PAL.c;
-    ctx.fillRect(4, H - 18, 3, 14);
-    drawFont(ctx, hint, 10, H - 13, C.text, 1);
+    // brief fading hints only
+    if (hint) {
+      const fade = time < 8.5 ? 1 : 0;
+      if (fade) {
+        drawFont(ctx, hint, 8, H - 14, C.textDim, 1);
+      }
+    }
 
     if (surgeWarn > 0) {
-      ctx.fillStyle = PAL["8"];
-      ctx.fillRect(W / 2 - 40, 40, 80, 14);
-      ctx.fillStyle = PAL.w;
-      ctx.fillRect(W / 2 - 40, 40, 80, 2);
-      drawFont(ctx, "SURGE", W / 2 - 20, 45, C.danger, 1);
-    }
-    if (time < TUTORIAL) {
-      drawFont(ctx, `TUT ${Math.ceil(TUTORIAL - time)}`, 8, 40, C.chalk, 1);
+      drawFont(ctx, "SURGE", W / 2 - 20, 36, C.danger, 1);
     }
   }
 

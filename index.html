@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/pixel.css" />
 </head>
 <body>
-  <div id="boot">LOADING SPRITES...</div>
+  <div id="boot">LOADING...</div>
   <button type="button" id="mute-toggle" hidden>SOUND ON</button>
   <div id="app" hidden>
     <section id="screen-intro" class="screen" hidden>
@@ -20,37 +20,37 @@
 
     <section id="screen-creator" class="screen" hidden>
       <h1 class="pix-title">MAKE YOURSELF</h1>
-      <p class="pix-sub">LIVING ROOM CREW</p>
-      <div class="creator-grid">
-        <canvas id="creator-preview" class="preview" width="136" height="200"></canvas>
-        <div class="creator-side">
-          <label class="pix-label">NAME
-            <input id="creator-name" class="pix-input" maxlength="12" placeholder="PIP" autocomplete="off" />
-          </label>
-          <div id="creator-options"></div>
-          <button type="button" class="pix-btn primary" id="btn-creator-done">LOOKS GOOD</button>
-        </div>
+      <div class="creator-layout">
+        <canvas id="creator-preview" class="preview" width="160" height="220"></canvas>
+        <label class="pix-label" style="width:100%;text-align:center">NAME
+          <input id="creator-name" class="pix-input" maxlength="12" placeholder="PIP" autocomplete="off" />
+        </label>
+        <div id="creator-options" class="creator-options"></div>
+        <button type="button" class="pix-btn primary" id="btn-creator-done">DONE</button>
       </div>
     </section>
 
     <section id="screen-dressup" class="screen" hidden>
-      <h1 class="pix-title">WARDROBE</h1>
+      <h1 class="pix-title">OUTFITS</h1>
       <p class="pix-sub" id="dressup-unlock-hint"></p>
-      <canvas id="dressup-preview" class="preview" width="136" height="200"></canvas>
-      <div id="dressup-tabs" class="dress-panel"></div>
-      <div class="pix-actions">
-        <button type="button" class="pix-btn primary" id="btn-dressup-play">SPIN</button>
-        <button type="button" class="pix-btn" id="btn-dressup-back">FACE</button>
+      <div class="dress-layout">
+        <canvas id="dressup-preview" class="preview" width="160" height="220"></canvas>
+        <div id="dressup-tabs" class="dress-tabs"></div>
+        <div id="dressup-items" class="dress-items"></div>
+        <div class="pix-actions">
+          <button type="button" class="pix-btn primary" id="btn-dressup-play">SPIN</button>
+          <button type="button" class="pix-btn" id="btn-dressup-back">FACE</button>
+        </div>
       </div>
     </section>
 
     <section id="screen-menu" class="screen" hidden>
-      <div class="menu-tv">
+      <div class="menu-layout">
         <h1 class="pix-title big">FAN SPINNER</h1>
-        <p class="pix-sub">PAPER AIRPLANE. BAD IDEA.</p>
-        <canvas id="menu-preview" class="preview" width="136" height="200"></canvas>
-        <div class="menu-remote pix-actions col">
-          <button type="button" class="pix-btn primary" id="btn-menu-play">HOLD AND SPIN</button>
+        <p class="pix-sub">HOLD ON.</p>
+        <canvas id="menu-preview" class="preview" width="160" height="220"></canvas>
+        <div class="pix-actions col">
+          <button type="button" class="pix-btn primary" id="btn-menu-play">PLAY</button>
           <button type="button" class="pix-btn" id="btn-menu-dress">OUTFITS</button>
           <button type="button" class="pix-btn" id="btn-menu-story">STORY</button>
         </div>

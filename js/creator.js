@@ -3,9 +3,14 @@ import {
 } from "./palette.js";
 import { warmCharacterCache, mountPreview } from "./character.js";
 import { loadSave, writeSave } from "./storage.js";
-import { loadSprite, blitSprite } from "./spritemap.js";
 
-function chipRow(parent, label, options, current, onPick, render) {
+function cycle(list, current, dir) {
+  const i = list.indexOf(current);
+  const n = list.length;
+  return list[((i < 0 ? 0 : i) + dir + n) % n];
+}
+
+function arrowRow(parent, label, valueText, onPrev, onNext) {
   const wrap = document.createElement("div");
   wrap.className = "pix-row";
   const lab = document.createElement("div");
@@ -13,16 +18,41 @@ function chipRow(parent, label, options, current, onPick, render) {
   lab.textContent = label;
   wrap.appendChild(lab);
   const row = document.createElement("div");
-  row.className = "pix-chips";
+  row.className = "arrow-row";
+  const prev = document.createElement("button");
+  prev.type = "button";
+  prev.className = "arrow-btn";
+  prev.textContent = "<";
+  prev.onclick = onPrev;
+  const val = document.createElement("div");
+  val.className = "arrow-val";
+  val.textContent = valueText;
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "arrow-btn";
+  next.textContent = ">";
+  next.onclick = onNext;
+  row.append(prev, val, next);
+  wrap.appendChild(row);
+  parent.appendChild(wrap);
+}
+
+function swatchRow(parent, label, options, current, onPick) {
+  const wrap = document.createElement("div");
+  wrap.className = "pix-row";
+  const lab = document.createElement("div");
+  lab.className = "pix-label";
+  lab.textContent = label;
+  wrap.appendChild(lab);
+  const row = document.createElement("div");
+  row.className = "swatch-row";
   for (const opt of options) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "pix-chip";
-    const id = typeof opt === "string" ? opt : opt.id;
-    if (current === id || current === opt) btn.classList.add("on");
-    if (render) render(btn, opt);
-    else btn.textContent = String(id).toUpperCase();
-    btn.onclick = () => onPick(opt);
+    btn.className = "swatch-btn" + (current === opt.id ? " on" : "");
+    btn.style.background = opt.color;
+    btn.title = opt.id;
+    btn.onclick = () => onPick(opt.id);
     row.appendChild(btn);
   }
   wrap.appendChild(row);
@@ -31,7 +61,6 @@ function chipRow(parent, label, options, current, onPick, render) {
 
 export async function initCreator(onDone) {
   await warmCharacterCache();
-  const frame = await loadSprite("sprites/ui/frame_wood.txt");
   const save = loadSave();
   let character = { ...save.character };
   const preview = document.getElementById("creator-preview");
@@ -45,23 +74,57 @@ export async function initCreator(onDone) {
     character.name = (nameInput.value || "Pip").trim() || "Pip";
     mountPreview(preview, character, save.outfit, performance.now() - t0);
     opts.replaceChildren();
-    chipRow(opts, "BODY", BODY_SHAPES, character.body, (v) => { character.body = v; paint(); });
-    chipRow(opts, "SKIN", SKIN_TONES, character.skin, (v) => { character.skin = v.id; paint(); }, (btn, opt) => {
-      btn.classList.add("swatch");
-      const m = opt.map;
-      const ch = m.h || m.g || "h";
-      btn.style.background = PAL[ch] || PAL.h;
-      btn.textContent = "";
-      btn.title = opt.id;
-    });
-    chipRow(opts, "HAIR", HAIR_STYLES, character.hairStyle, (v) => { character.hairStyle = v; paint(); });
-    chipRow(opts, "HAIR COLOR", HAIR_COLORS, character.hairColor, (v) => { character.hairColor = v.id; paint(); }, (btn, opt) => {
-      btn.classList.add("swatch");
-      btn.style.background = PAL[opt.ch];
-      btn.textContent = "";
-    });
-    chipRow(opts, "EYES", EYE_STYLES, character.eyes, (v) => { character.eyes = v; paint(); });
-    chipRow(opts, "MOUTH", MOUTH_STYLES, character.mouth, (v) => { character.mouth = v; paint(); });
+
+    arrowRow(
+      opts,
+      "BODY",
+      character.body,
+      () => { character.body = cycle(BODY_SHAPES, character.body, -1); paint(); },
+      () => { character.body = cycle(BODY_SHAPES, character.body, 1); paint(); }
+    );
+
+    swatchRow(
+      opts,
+      "SKIN",
+      SKIN_TONES.map((s) => ({
+        id: s.id,
+        color: PAL[(s.map.a || s.map.h || "a")],
+      })),
+      character.skin,
+      (id) => { character.skin = id; paint(); }
+    );
+
+    arrowRow(
+      opts,
+      "HAIR",
+      character.hairStyle,
+      () => { character.hairStyle = cycle(HAIR_STYLES, character.hairStyle, -1); paint(); },
+      () => { character.hairStyle = cycle(HAIR_STYLES, character.hairStyle, 1); paint(); }
+    );
+
+    swatchRow(
+      opts,
+      "HAIR COLOR",
+      HAIR_COLORS.map((h) => ({ id: h.id, color: PAL[h.ch] })),
+      character.hairColor,
+      (id) => { character.hairColor = id; paint(); }
+    );
+
+    arrowRow(
+      opts,
+      "EYES",
+      character.eyes,
+      () => { character.eyes = cycle(EYE_STYLES, character.eyes, -1); paint(); },
+      () => { character.eyes = cycle(EYE_STYLES, character.eyes, 1); paint(); }
+    );
+
+    arrowRow(
+      opts,
+      "MOUTH",
+      character.mouth,
+      () => { character.mouth = cycle(MOUTH_STYLES, character.mouth, -1); paint(); },
+      () => { character.mouth = cycle(MOUTH_STYLES, character.mouth, 1); paint(); }
+    );
   }
 
   function tick() {
