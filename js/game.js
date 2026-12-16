@@ -76,11 +76,17 @@ export function createGame(displayCanvas, onGameOver) {
       "sprites/fan/blade.txt",
       "sprites/fan/hub.txt",
       "sprites/fan/ghost_blade.txt",
+      "sprites/fan/blade_side.txt",
+      "sprites/fan/blade_away.txt",
+      "sprites/fan/blade_smear0.txt",
+      "sprites/fan/blade_smear1.txt",
+      "sprites/fan/blade_smear2.txt",
       "sprites/world/floor_tile.txt",
       "sprites/world/truss.txt",
       "sprites/world/lamp.txt",
       "sprites/world/skylight.txt",
       "sprites/world/wall_window.txt",
+      "sprites/world/picture.txt",
       "sprites/ui/plate_sm.txt",
       "sprites/ui/plate_wide.txt",
       "sprites/ui/plate_gauge.txt",
@@ -284,49 +290,95 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function drawCeiling(a, speed) {
-    ctx.fillStyle = PAL["5"];
+    ctx.fillStyle = PAL["8"];
     ctx.fillRect(0, 0, W, 78);
-    ctx.fillStyle = PAL["6"];
-    ctx.fillRect(0, 0, W, 14);
-    // one sunbeam band
-    ctx.fillStyle = PAL["6"];
-    const beamX = 60 + ((Math.cos(a) * 40) | 0);
-    ctx.fillRect(beamX, 0, 16, 70);
-    // one window sweeping past
+    ctx.fillStyle = PAL["9"];
+    ctx.fillRect(0, 0, W, 16);
+    // warm sunbeam (flat band + dust)
+    const beamX = 48 + ((Math.cos(a * 0.6) * 50) | 0);
+    ctx.fillStyle = PAL["9"];
+    ctx.fillRect(beamX, 0, 22, 72);
+    ctx.fillStyle = PAL["7"];
+    ctx.fillRect(beamX + 22, 0, 8, 72);
+    blitSprite(ctx, assets["sprites/world/skylight.txt"], beamX - 10, 8);
+    // window + picture + lamp sweeping (uneven spacing)
     {
-      const th = a * 0.9;
-      const x = (W / 2 + Math.cos(th) * 140 - 40) | 0;
-      const y = (22 + Math.sin(th) * 10) | 0;
+      const th = a * 0.85;
+      const x = (W / 2 + Math.cos(th) * 150 - 40) | 0;
+      const y = (18 + Math.sin(th) * 12) | 0;
       blitSprite(ctx, assets["sprites/world/wall_window.txt"], x, y);
     }
-    // one lamp
     {
-      const th = a * 1.1 + 2;
-      const x = (W / 2 + Math.cos(th) * 90 - 12) | 0;
-      const y = (30 + Math.sin(th) * 8) | 0;
+      const th = a * 0.85 + 2.4;
+      const x = (W / 2 + Math.cos(th) * 130 - 20) | 0;
+      const y = (24 + Math.sin(th) * 10) | 0;
+      blitSprite(ctx, assets["sprites/world/picture.txt"], x, y);
+    }
+    {
+      const th = a * 1.05 + 1.1;
+      const x = (W / 2 + Math.cos(th) * 95 - 14) | 0;
+      const y = (28 + Math.sin(th) * 9) | 0;
       blitSprite(ctx, assets["sprites/world/lamp.txt"], x, y);
     }
-    if (speed > 3) {
-      ctx.fillStyle = PAL["6"];
-      for (let i = 0; i < 3; i++) {
-        const y = 10 + ((a * 28 + i * 14) % 50);
-        ctx.fillRect(0, y, W, 1);
+    if (speed > 3.2) {
+      // hand-drawn speed ticks, not blur
+      ctx.fillStyle = PAL["7"];
+      for (let i = 0; i < 4; i++) {
+        const y = 6 + ((a * 31 + i * 13) % 52);
+        ctx.fillRect(0, y, 12 + (i % 3) * 8, 1);
       }
     }
+  }
+
+  function drawOtherBlade(cx, cy, th, depth, speed) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(th);
+    const smear = speed > 3.5;
+    let spr;
+    if (smear && Math.abs(depth) < 0.85) {
+      const fi = ((Math.abs((th * 3) | 0)) % 3);
+      spr = assets[`sprites/fan/blade_smear${fi}.txt`];
+      blitSprite(ctx, spr, 8, -10);
+    } else if (depth < -0.55) {
+      // behind you / away — small blade flashing near top edge
+      spr = assets["sprites/fan/blade_away.txt"];
+      blitSprite(ctx, spr, 6, -8);
+    } else {
+      spr = assets["sprites/fan/blade_side.txt"];
+      // brass bracket sits at hub; blade extends outward
+      blitSprite(ctx, spr, 8, -18);
+    }
+    ctx.restore();
   }
 
   function drawFan() {
     const cx = W / 2;
     const cy = 78;
+    const speed = omega;
+    // other blades: sort back-to-front by depth (sin: + = toward bottom / in front of hub)
+    const others = [];
     for (let b = 1; b < 4; b++) {
       const th = angle + (b * Math.PI) / 2;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(th);
-      blitSprite(ctx, assets["sprites/fan/ghost_blade.txt"], 12, -8);
-      ctx.restore();
+      others.push({ th, depth: Math.sin(th) });
     }
-    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 36, cy - 28);
+    others.sort((a, b) => a.depth - b.depth);
+
+    // blades behind hub first
+    for (const o of others) {
+      if (o.depth > 0.15) continue;
+      drawOtherBlade(cx, cy, o.th, o.depth, speed);
+    }
+
+    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, cy - 30);
+
+    // blades sweeping in front of hub (over the room)
+    for (const o of others) {
+      if (o.depth <= 0.15) continue;
+      drawOtherBlade(cx, cy, o.th, o.depth, speed);
+    }
+
+    // your blade under the hands
     const tipLift = tipLiftSmooth;
     blitSprite(ctx, assets["sprites/fan/blade.txt"], 92, 88 + tipLift * 0.3);
   }
@@ -351,8 +403,8 @@ export function createGame(displayCanvas, onGameOver) {
     const shakeX = phase === "strain" ? Math.round(Math.sin(t * 0.05) * 2) : 0;
     const left = assets[`sprites/hands/left_${phase}.txt`] || assets["sprites/hands/left_grip.txt"];
     const right = assets[`sprites/hands/right_${phase}.txt`] || assets["sprites/hands/right_grip.txt"];
-    blitSprite(ctx, left, 0 + shakeX, 148, { remaps });
-    blitSprite(ctx, right, 304 - shakeX, 148, { remaps });
+    blitSprite(ctx, left, -2 + shakeX, 144, { remaps });
+    blitSprite(ctx, right, 302 - shakeX, 144, { remaps });
   }
 
   function drawParticles() {
@@ -364,23 +416,20 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function drawHud() {
-    // Minimal: time + grip only
-    drawFont(ctx, time.toFixed(1), 8, 8, C.text, 1);
+    // wood scrap plates — time + grip only
+    blitSprite(ctx, assets["sprites/ui/plate_sm.txt"], 4, 2);
+    drawFont(ctx, time.toFixed(1), 14, 12, C.text, 1);
 
-    drawFont(ctx, "GRIP", W - 64, 8, C.textDim, 1);
+    blitSprite(ctx, assets["sprites/ui/plate_sm.txt"], W - 68, 2);
+    drawFont(ctx, "GRIP", W - 56, 8, C.textDim, 1);
     ctx.fillStyle = PAL["2"];
-    ctx.fillRect(W - 64, 18, 56, 6);
+    ctx.fillRect(W - 58, 18, 44, 5);
     ctx.fillStyle = gripBarSmooth < 0.25 ? C.danger : C.chalk;
-    ctx.fillRect(W - 63, 19, Math.floor(54 * gripBarSmooth), 4);
+    ctx.fillRect(W - 57, 19, Math.floor(42 * gripBarSmooth), 3);
 
-    // brief fading hints only
     if (hint) {
-      const fade = time < 8.5 ? 1 : 0;
-      if (fade) {
-        drawFont(ctx, hint, 8, H - 14, C.textDim, 1);
-      }
+      drawFont(ctx, hint, 10, H - 14, C.textDim, 1);
     }
-
     if (surgeWarn > 0) {
       drawFont(ctx, "SURGE", W / 2 - 20, 36, C.danger, 1);
     }

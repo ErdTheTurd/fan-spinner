@@ -1,89 +1,108 @@
 /**
- * Clean sunlit living-room palette (~14 colors).
- * Cream walls, warm wood, one teal accent, one warm accent.
+ * Handmade sunlit living-room palette (~22 colors).
+ * Selective warm outlines (not pure black), wood/brass ramps, teal + rust accents.
  */
 export const PAL = {
   ".": null,
   "0": null,
-  // ink / structure
-  "1": "#3a3228",
-  "2": "#6b5340",
-  // wood
-  "3": "#9a7048",
-  "4": "#c49868",
-  // cream / sun
-  "5": "#f2e6d0",
-  "6": "#fff8e8",
+  // outlines / deep shade (warm, not pure black)
+  "1": "#3d2a1c",
+  "2": "#5c3d28",
+  // wood ramp
+  "3": "#7a4e30",
+  "4": "#9a6438",
+  "5": "#b87c48",
+  "6": "#d49a60",
+  // cream / sun / wall
+  "7": "#e8d4b0",
+  "8": "#f5e6c8",
+  "9": "#fff6dc",
   // carpet
-  "7": "#c4a882",
-  "8": "#a88868",
+  A: "#c8a878",
+  B: "#b09060",
+  C: "#987848",
   // skin
-  "9": "#a87858",
-  a: "#d4a078",
-  b: "#f0c098",
+  D: "#8a5840",
+  E: "#b07858",
+  F: "#d49870",
+  G: "#f0b890",
+  // brass
+  H: "#8a7028",
+  I: "#b89840",
+  J: "#e0c868",
   // accents
-  c: "#3d9a8c", // teal
-  d: "#2a6e64", // teal dark
-  e: "#d06048", // warm rust
-  f: "#7aa0c0", // window blue
-  // aliases used by older remaps / sleeves
-  g: "#a87858",
-  h: "#d4a078",
-  i: "#f0c098",
-  j: "#f0c098",
-  k: "#f0c098",
-  l: "#fff8e8",
-  m: "#9a7048",
-  n: "#c49868",
-  o: "#c49868",
-  p: "#fff8e8",
-  q: "#fff8e8",
-  r: "#d06048",
-  s: "#e88870",
-  t: "#3d9a8c",
-  u: "#3d9a8c",
-  v: "#6eb8ac",
-  w: "#d06048",
-  x: "#e88870",
-  y: "#7aa0c0",
-  z: "#9ab8d0",
-  S: "#d06048",
-  L: "#e88870",
-  D: "#6b5340",
+  K: "#2e7a6e", // teal dark
+  L: "#48a090", // teal
+  M: "#70c0b0", // teal light
+  N: "#c04838", // rust
+  O: "#e07058", // coral
+  P: "#6890b8", // window blue
+  Q: "#98b8d8", // sky
+  R: "#d8a0b0", // soft mauve 90s
+  S: "#c04838", // sleeve remap default (rust)
+  T: "#e07058",
+  U: "#5c3d28",
+  // lowercase aliases for remaps / older sprites
+  a: "#b07858",
+  b: "#d49870",
+  c: "#f0b890",
+  d: "#8a5840",
+  e: "#d49870",
+  f: "#f0b890",
+  g: "#8a5840",
+  h: "#b07858",
+  i: "#d49870",
+  j: "#f0b890",
+  k: "#f0b890",
+  l: "#fff6dc",
+  m: "#8a7028",
+  n: "#b89840",
+  o: "#e0c868",
+  p: "#fff6dc",
+  q: "#fff6dc",
+  r: "#c04838",
+  s: "#e07058",
+  t: "#48a090",
+  u: "#70c0b0",
+  v: "#98b8d8",
+  w: "#c04838",
+  x: "#e07058",
+  y: "#6890b8",
+  z: "#98b8d8",
 };
 
 export const C = {
   void: PAL["1"],
   ink: PAL["1"],
-  panel: PAL["5"],
-  panelHi: PAL["6"],
+  panel: PAL["8"],
+  panelHi: PAL["9"],
   text: PAL["1"],
   textDim: PAL["2"],
-  chalk: PAL.c,
-  danger: PAL.e,
-  warn: PAL.e,
-  gold: PAL["4"],
-  wood: PAL["3"],
-  woodLt: PAL["4"],
-  cream: PAL["5"],
-  sun: PAL["6"],
-  teal: PAL.c,
-  mauve: PAL.e,
+  chalk: PAL.L,
+  danger: PAL.N,
+  warn: PAL.O,
+  gold: PAL.J,
+  wood: PAL["4"],
+  woodLt: PAL["6"],
+  cream: PAL["8"],
+  sun: PAL["9"],
+  teal: PAL.L,
+  mauve: PAL.R,
 };
 
 export const SKIN_TONES = [
-  { id: "peach", map: { "9": "a", a: "b", b: "6", g: "a", h: "b", i: "6", j: "6", k: "6", l: "6" } },
+  { id: "peach", map: { D: "F", E: "G", F: "9", G: "9", "9": "F", a: "c", b: "9", c: "9", d: "E", g: "E", h: "F", i: "G", j: "9", k: "9", l: "9" } },
   { id: "warm", map: {} },
-  { id: "tan", map: { "9": "9", a: "9", b: "a", g: "9", h: "9", i: "a", j: "a", k: "b", l: "b" } },
-  { id: "brown", map: { "9": "2", a: "9", b: "a", g: "2", h: "9", i: "9", j: "a", k: "a", l: "b" } },
-  { id: "deep", map: { "9": "1", a: "2", b: "9", g: "1", h: "2", i: "2", j: "9", k: "9", l: "a" } },
+  { id: "tan", map: { D: "D", E: "D", F: "E", G: "F", "9": "E", a: "D", b: "E", c: "F", d: "D", g: "D", h: "D", i: "E", j: "F", k: "F", l: "G" } },
+  { id: "brown", map: { D: "2", E: "D", F: "E", G: "F", "9": "D", a: "2", b: "D", c: "E", d: "2", g: "2", h: "D", i: "D", j: "E", k: "E", l: "F" } },
+  { id: "deep", map: { D: "1", E: "2", F: "D", G: "E", "9": "2", a: "1", b: "2", c: "D", d: "1", g: "1", h: "2", i: "2", j: "D", k: "D", l: "E" } },
 ];
 
 export const HAIR_COLORS = [
   { id: "brown", ch: "2" },
   { id: "black", ch: "1" },
-  { id: "auburn", ch: "e" },
-  { id: "blond", ch: "4" },
+  { id: "auburn", ch: "N" },
+  { id: "blond", ch: "6" },
 ];
 
 export const BODY_SHAPES = ["round", "tall", "wide"];
@@ -119,12 +138,12 @@ export const OUTFITS = {
 };
 
 export const SLEEVE_MAPS = {
-  tee: { S: "e", L: "e", D: "2" },
-  wind: { S: "c", L: "c", D: "d" },
-  jersey: { S: "e", L: "4", D: "2" },
+  tee: { S: "N", T: "O", U: "2", L: "O", D: "2" },
+  wind: { S: "L", T: "M", U: "K", L: "M", D: "K" },
+  jersey: { S: "N", T: "6", U: "2", L: "6", D: "2" },
 };
 
 export const GLOVE_MAPS = {
   bare: null,
-  work: { "9": "1", a: "2", b: "6", g: "1", h: "2", i: "2", j: "6", k: "6", l: "6" },
+  work: { D: "1", E: "2", F: "8", G: "9", "9": "1", a: "1", b: "2", c: "8", d: "1", g: "1", h: "2", i: "2", j: "8", k: "8", l: "9" },
 };

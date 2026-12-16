@@ -19,15 +19,39 @@ export async function runIntro(onDone) {
     loadSprite("sprites/intro/panel2_bg.txt"),
     loadSprite("sprites/intro/panel3_bg.txt"),
     loadSprite("sprites/intro/panel4_bg.txt"),
+    loadSprite("sprites/ui/textbox.txt"),
   ]);
+  const textbox = bgs[4];
   const save = loadSave();
   const n = name();
 
   const panels = [
-    { caption: `${n} SAW A PAPER PLANE ON THE FAN.`, i: 0, char: true, px: 40, py: 70 },
-    { caption: `STEPLADDER. STRETCH. SOMEONE HIT HIGH.`, i: 1, char: true, px: 30, py: 50 },
-    { caption: `${n} GRABBED THE BLADE AND HELD ON.`, i: 2, char: false },
-    { caption: `HOLD TIGHT. THE ROOM KEEPS SPINNING.`, i: 3, char: false },
+    {
+      caption: `${n} SPOTTED A PAPER PLANE STUCK ON THE CEILING FAN.`,
+      i: 0,
+      char: true,
+      px: 48,
+      py: 88,
+      scale: 2,
+    },
+    {
+      caption: `COFFEE TABLE. STEPLADDER. TWO SECONDS, THEY SAID.`,
+      i: 1,
+      char: true,
+      px: 36,
+      py: 70,
+      scale: 2,
+    },
+    {
+      caption: `SOMEONE HIT HIGH. ${n} GRABBED THE WOOD BLADE.`,
+      i: 2,
+      char: false,
+    },
+    {
+      caption: `NOW THE LIVING ROOM SPINS. HOLD ON.`,
+      i: 3,
+      char: false,
+    },
   ];
 
   const display = document.getElementById("intro-canvas");
@@ -56,29 +80,35 @@ export async function runIntro(onDone) {
     const scale = layout();
     const dctx = display.getContext("2d");
     dctx.imageSmoothingEnabled = false;
-    // lots of cream negative space
-    bctx.fillStyle = PAL["5"];
+    bctx.fillStyle = PAL["7"];
     bctx.fillRect(0, 0, W, H);
+    // wood bezel
+    bctx.fillStyle = PAL["4"];
+    bctx.fillRect(6, 6, W - 12, H - 12);
+    bctx.fillStyle = PAL["6"];
+    bctx.fillRect(6, 6, W - 12, 3);
+    bctx.fillStyle = PAL["2"];
+    bctx.fillRect(6, H - 9, W - 12, 3);
+    bctx.fillStyle = PAL["8"];
+    bctx.fillRect(12, 12, W - 24, H - 24);
 
     const p = panels[i];
-    // panel art centered with breathing room
-    blitSprite(bctx, bgs[p.i], 92, 16);
+    // fill the frame with the illustration
+    blitSprite(bctx, bgs[p.i], 72, 14);
     if (p.char) {
       const tmp = document.createElement("canvas");
       tmp.width = 32;
       tmp.height = 48;
       const tctx = tmp.getContext("2d");
-      paintCharacter(tctx, 0, 0, save.character, save.outfit, 1, 0);
-      bctx.drawImage(tmp, 0, 0, 32, 48, p.px, p.py, 48, 72);
+      const outfit = i === 1 ? { ...save.outfit, hat: "backwards-cap" } : save.outfit;
+      paintCharacter(tctx, 0, 0, save.character, outfit, 1, 0);
+      const s = (p.scale || 2) * 32;
+      bctx.drawImage(tmp, 0, 0, 32, 48, p.px, p.py, s, s * 1.5);
     }
 
-    // simple caption strip
-    bctx.fillStyle = PAL["6"];
-    bctx.fillRect(24, H - 44, W - 48, 28);
-    bctx.fillStyle = PAL["2"];
-    bctx.fillRect(24, H - 44, W - 48, 2);
-    const lines = wrapFont(p.caption, 42);
-    lines.slice(0, 2).forEach((ln, li) => drawFont(bctx, ln, 32, H - 36 + li * 12, C.text, 1));
+    blitSprite(bctx, textbox, 12, H - 56);
+    const lines = wrapFont(p.caption, 46);
+    lines.slice(0, 2).forEach((ln, li) => drawFont(bctx, ln, 24, H - 44 + li * 12, C.text, 1));
 
     dctx.drawImage(buffer, 0, 0, W, H, 0, 0, W * scale, H * scale);
     document.getElementById("btn-intro-next").textContent = i === panels.length - 1 ? "GO" : "NEXT";

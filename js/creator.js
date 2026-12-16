@@ -88,7 +88,7 @@ export async function initCreator(onDone) {
       "SKIN",
       SKIN_TONES.map((s) => ({
         id: s.id,
-        color: PAL[(s.map.a || s.map.h || "a")],
+        color: PAL[(s.map.F || s.map.E || s.map.a || "F")],
       })),
       character.skin,
       (id) => { character.skin = id; paint(); }

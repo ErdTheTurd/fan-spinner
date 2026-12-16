@@ -30,10 +30,10 @@ function skinRemap(id) {
 
 function hairRemap(id) {
   const ramps = {
-    brown: { "1": "1", "2": "2", "3": "3", a: "2", b: "2", c: "3", d: "3", e: "4" },
-    black: { "1": "1", "2": "1", "3": "2", a: "1", b: "1", c: "2", d: "2", e: "2" },
-    auburn: { "1": "2", "2": "e", "3": "e", a: "e", b: "e", c: "e", d: "4", e: "4" },
-    blond: { "1": "3", "2": "4", "3": "4", a: "4", b: "4", c: "4", d: "6", e: "6" },
+    brown: { "1": "1", "2": "2", "3": "3", "4": "4" },
+    black: { "1": "1", "2": "1", "3": "2", "4": "2" },
+    auburn: { "1": "2", "2": "N", "3": "N", "4": "O" },
+    blond: { "1": "4", "2": "5", "3": "6", "4": "9" },
   };
   return ramps[id] || ramps.brown;
 }
@@ -47,10 +47,11 @@ function drawFace(ctx, eyes, mouth) {
     px(12, 10, PAL["1"]);
     px(18, 10, PAL["1"]);
   } else if (eyes === "wide") {
-    px(11, 9, PAL["6"], 3, 3);
-    px(17, 9, PAL["6"], 3, 3);
+    px(11, 9, PAL["9"], 3, 3);
+    px(17, 9, PAL["9"], 3, 3);
     px(12, 10, PAL["1"]);
     px(18, 10, PAL["1"]);
+    px(11, 9, PAL.J); // catchlight
   } else {
     px(11, 10, PAL["1"], 3, 1);
     px(17, 10, PAL["1"], 3, 1);
@@ -94,16 +95,19 @@ export function paintCharacter(ctx, ox, oy, character, outfit, _scale = 1, time 
   }
 
   if (outfit.accessory === "sneakers") {
-    ctx.fillStyle = PAL.e;
+    ctx.fillStyle = PAL.N;
     ctx.fillRect(ox + 11, oy + 45 + bob, 5, 2);
     ctx.fillRect(ox + 16, oy + 45 + bob, 5, 2);
+    ctx.fillStyle = PAL.J;
+    ctx.fillRect(ox + 12, oy + 45 + bob, 2, 1);
+    ctx.fillRect(ox + 17, oy + 45 + bob, 2, 1);
   }
 }
 
 export function mountPreview(el, character, outfit, time = 0) {
   const scale = 5;
-  const w = 32 * scale + 24;
-  const h = 48 * scale + 24;
+  const w = 32 * scale + 28;
+  const h = 48 * scale + 28;
   let c = el;
   if (el.tagName !== "CANVAS") {
     c = document.createElement("canvas");
@@ -114,11 +118,29 @@ export function mountPreview(el, character, outfit, time = 0) {
   c.className = "preview";
   const ctx = c.getContext("2d");
   ctx.imageSmoothingEnabled = false;
-  // plain cream + floor band only
-  ctx.fillStyle = PAL["5"];
+  // sunny corner: wall, carpet, window light, tiny plant
+  ctx.fillStyle = PAL["8"];
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = PAL["7"];
-  ctx.fillRect(0, Math.floor(h * 0.72), w, h);
+  ctx.fillStyle = PAL.A;
+  ctx.fillRect(0, Math.floor(h * 0.7), w, h);
+  ctx.fillStyle = PAL.B;
+  for (let x = 0; x < w; x += 4) {
+    if ((x / 4) % 2 === 0) ctx.fillRect(x, Math.floor(h * 0.7), 2, 2);
+  }
+  // window light (asymmetric)
+  ctx.fillStyle = PAL["9"];
+  ctx.fillRect(w - 34, 10, 20, 48);
+  ctx.fillStyle = PAL.P;
+  ctx.fillRect(w - 32, 12, 16, 44);
+  ctx.fillStyle = PAL["9"];
+  for (let i = 0; i < 5; i++) ctx.fillRect(w - 30, 16 + i * 8, 12, 2);
+  // plant
+  ctx.fillStyle = PAL.K;
+  ctx.fillRect(6, Math.floor(h * 0.7) - 28, 14, 20);
+  ctx.fillStyle = PAL.L;
+  ctx.fillRect(8, Math.floor(h * 0.7) - 24, 10, 14);
+  ctx.fillStyle = PAL["4"];
+  ctx.fillRect(8, Math.floor(h * 0.7) - 8, 10, 8);
 
   const tmp = document.createElement("canvas");
   tmp.width = 32;
@@ -126,6 +148,6 @@ export function mountPreview(el, character, outfit, time = 0) {
   const tctx = tmp.getContext("2d");
   tctx.imageSmoothingEnabled = false;
   paintCharacter(tctx, 0, 0, character, outfit, 1, time);
-  ctx.drawImage(tmp, 0, 0, 32, 48, 12, 8, 32 * scale, 48 * scale);
+  ctx.drawImage(tmp, 0, 0, 32, 48, 14, 10, 32 * scale, 48 * scale);
   return c;
 }

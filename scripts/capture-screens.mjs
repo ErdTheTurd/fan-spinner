@@ -33,39 +33,72 @@ const save = {
 };
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+const context = await browser.newContext({
+  viewport: { width: 960, height: 900 },
+});
+await context.route("**/*", async (route) => {
+  await route.continue({
+    headers: {
+      ...route.request().headers(),
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+  });
+});
+const page = await context.newPage();
 page.on("pageerror", (e) => console.error("PAGEERROR", e.message));
 
-await page.goto(base);
+await page.goto(base, { waitUntil: "networkidle" });
 await page.evaluate(() => localStorage.clear());
-await page.goto(base + "/?t=" + Date.now());
+await page.goto(base + "/?t=" + Date.now(), { waitUntil: "networkidle" });
 await page.waitForSelector("#app:not([hidden])", { timeout: 30000 });
 await page.waitForSelector("#screen-intro:not([hidden])");
-await page.waitForTimeout(500);
-await page.screenshot({ path: `${OUT}/clean-01-intro.png` });
-
-await page.click("#btn-skip-intro");
-await page.waitForSelector("#screen-creator:not([hidden])");
 await page.waitForTimeout(700);
-await page.screenshot({ path: `${OUT}/clean-02-creator.png` });
+await page.screenshot({ path: `${OUT}/hm-intro-1.png` });
+await page.click("#btn-intro-next");
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${OUT}/hm-intro-2.png` });
+await page.click("#btn-intro-next");
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${OUT}/hm-intro-3.png` });
+await page.click("#btn-intro-next");
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${OUT}/hm-intro-4.png` });
+
+await page.click("#btn-intro-next");
+await page.waitForSelector("#screen-creator:not([hidden])", { timeout: 10000 }).catch(() => {});
+if ((await page.locator("#screen-creator:not([hidden])").count()) === 0) {
+  await page.evaluate((data) => {
+    localStorage.setItem(
+      "fan-spinner-v6",
+      JSON.stringify({ ...data, seenIntro: true, completedCreator: false })
+    );
+  }, save);
+  await page.goto(base + "/?c=" + Date.now(), { waitUntil: "networkidle" });
+  await page.waitForSelector("#screen-intro:not([hidden])");
+  await page.click("#btn-skip-intro");
+  await page.waitForSelector("#screen-creator:not([hidden])");
+}
+await page.waitForTimeout(900);
+await page.screenshot({ path: `${OUT}/hm-creator.png` });
 
 await page.evaluate((data) => {
-  localStorage.setItem("fan-spinner-v5", JSON.stringify({
-    ...data, seenIntro: true, completedCreator: true,
-  }));
+  localStorage.setItem(
+    "fan-spinner-v6",
+    JSON.stringify({ ...data, seenIntro: true, completedCreator: true })
+  );
 }, save);
-await page.goto(base + "/?d=" + Date.now());
+await page.goto(base + "/?d=" + Date.now(), { waitUntil: "networkidle" });
 await page.waitForSelector("#screen-menu:not([hidden])", { timeout: 30000 });
 await page.click("#btn-menu-dress");
 await page.waitForSelector("#screen-dressup:not([hidden])");
-await page.waitForTimeout(700);
-await page.screenshot({ path: `${OUT}/clean-03-dressup.png` });
+await page.waitForTimeout(900);
+await page.screenshot({ path: `${OUT}/hm-dressup.png` });
 
 await page.click("#btn-dressup-play");
 await page.waitForSelector("#screen-game:not([hidden])");
 
 const canvas = page.locator("#game-canvas");
-
 async function pulse(msHold, msRest) {
   await canvas.dispatchEvent("pointerdown");
   await page.keyboard.down("Space");
@@ -76,23 +109,23 @@ async function pulse(msHold, msRest) {
   await page.locator("#btn-shift-in").dispatchEvent("pointerdown");
 }
 
-for (let i = 0; i < 10; i++) await pulse(220, 80);
+for (let i = 0; i < 12; i++) await pulse(220, 70);
 await canvas.dispatchEvent("pointerdown");
 await page.keyboard.down("Space");
-await page.waitForTimeout(400);
-await page.screenshot({ path: `${OUT}/clean-04-fpv-mid.png` });
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${OUT}/hm-fpv-mid.png` });
 
-for (let i = 0; i < 22; i++) {
+for (let i = 0; i < 24; i++) {
   await page.keyboard.up("Space");
   await canvas.dispatchEvent("pointerup");
-  await page.waitForTimeout(60);
+  await page.waitForTimeout(50);
   await canvas.dispatchEvent("pointerdown");
   await page.keyboard.down("Space");
-  await page.waitForTimeout(240);
+  await page.waitForTimeout(230);
   await page.locator("#btn-shift-in").dispatchEvent("pointerdown");
 }
-await page.waitForTimeout(400);
-await page.screenshot({ path: `${OUT}/clean-05-fpv-high.png` });
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${OUT}/hm-fpv-high.png` });
 
 await browser.close();
 console.log("captured");
