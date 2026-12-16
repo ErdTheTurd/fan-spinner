@@ -330,57 +330,116 @@ export function createGame(displayCanvas, onGameOver) {
     }
   }
 
-  function drawOtherBlade(cx, cy, th, depth, speed) {
+  // Fast solid walnut paddle via rotated rects — always reads wide on screen.
+  function drawWalnutPaddle(cx, cy, th, length, width, opts = {}) {
+    const { shadow = false, smear = false } = opts;
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(cx + (shadow ? 2 : 0), cy + (shadow ? 3 : 0));
     ctx.rotate(th);
-    const smear = speed > 3.5;
-    let spr;
-    if (smear && Math.abs(depth) < 0.85) {
-      const fi = ((Math.abs((th * 3) | 0)) % 3);
-      spr = assets[`sprites/fan/blade_smear${fi}.txt`];
-      blitSprite(ctx, spr, 8, -10);
-    } else if (depth < -0.55) {
-      // behind you / away — small blade flashing near top edge
-      spr = assets["sprites/fan/blade_away.txt"];
-      blitSprite(ctx, spr, 6, -8);
-    } else {
-      spr = assets["sprites/fan/blade_side.txt"];
-      // brass bracket sits at hub; blade extends outward
-      blitSprite(ctx, spr, 8, -18);
+    const y0 = -width / 2;
+    if (shadow) {
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(4, y0 + 2, length - 4, width - 2);
+      ctx.restore();
+      return;
     }
+    // dark outline
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(0, y0, length, width);
+    // walnut body (lighter band + dark shade)
+    ctx.fillStyle = PAL["3"];
+    ctx.fillRect(2, y0 + 2, length - 4, Math.max(4, (width / 3) | 0));
+    ctx.fillStyle = PAL["2"];
+    ctx.fillRect(2, y0 + 2 + ((width / 3) | 0), length - 4, Math.max(4, (width / 3) | 0));
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(2, y0 + 2 + (((width * 2) / 3) | 0), length - 4, Math.max(4, (width / 3) | 0) - 2);
+    // sparse wood grain (not wall-panel stripes)
+    ctx.fillStyle = PAL["1"];
+    for (let x = 28; x < length - 10; x += 22) {
+      ctx.fillRect(x, y0 + 6, 1, Math.max(6, width - 14));
+    }
+    if (smear) {
+      // hand-drawn streak frames — cut notches but keep paddle silhouette
+      ctx.fillStyle = PAL["8"];
+      for (let x = 24; x < length - 10; x += 7) {
+        ctx.fillRect(x, y0 + 3, 3, 3);
+        ctx.fillRect(x + 2, y0 + width - 7, 4, 2);
+      }
+      ctx.fillStyle = PAL["2"];
+      ctx.fillRect(length - 18, y0 + 6, 14, width - 12);
+      ctx.fillStyle = PAL["1"];
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(length - 8 + i * 3, y0 + 8 + (i % 2) * 4, 2, width - 16);
+      }
+    }
+    // brass bracket at hub
+    const bw = Math.min(18, width - 4);
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(0, y0 + 2, 16, width - 4);
+    ctx.fillStyle = PAL.H;
+    ctx.fillRect(1, y0 + 3, 14, width - 6);
+    ctx.fillStyle = PAL.I;
+    ctx.fillRect(3, y0 + 5, 10, width - 10);
+    ctx.fillStyle = PAL.J;
+    ctx.fillRect(5, y0 + width / 2 - 3, 6, 6);
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(7, y0 + width / 2 - 1, 2, 2);
     ctx.restore();
   }
 
+  function bladeDims(depth) {
+    // away = beyond hub (up); toward = near your blade (flash at edges)
+    if (depth < -0.4) return { length: 100, width: 44 };
+    if (depth > 0.85) return { length: 80, width: 48 };
+    // side paddles — wide, sweep most of the screen half-width
+    return { length: 180, width: 72 };
+  }
+
+  function drawOtherBlade(cx, cy, th, depth, speed) {
+    const d = bladeDims(depth);
+    const smear = speed > 3.8 && depth > -0.4;
+    drawWalnutPaddle(cx, cy, th, d.length, d.width, { smear });
+  }
+
   function drawFan() {
+    // Camera slightly behind/above your blade, looking toward hub:
+    // hub large near top-center; other 3 blades radiate at 90° steps.
     const cx = W / 2;
-    const cy = 78;
+    const cy = 40;
     const speed = omega;
-    // other blades: sort back-to-front by depth (sin: + = toward bottom / in front of hub)
     const others = [];
     for (let b = 1; b < 4; b++) {
-      const th = angle + (b * Math.PI) / 2;
-      others.push({ th, depth: Math.sin(th) });
+      // screen: 0=right, π/2=down, π=left, 3π/2=up(away)
+      const th = angle + Math.PI / 2 + (b * Math.PI) / 2;
+      const depth = Math.sin(th);
+      others.push({ th, depth });
     }
     others.sort((a, b) => a.depth - b.depth);
 
-    // blades behind hub first
-    for (const o of others) {
-      if (o.depth > 0.15) continue;
-      drawOtherBlade(cx, cy, o.th, o.depth, speed);
-    }
-
-    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, cy - 30);
-
-    // blades sweeping in front of hub (over the room)
-    for (const o of others) {
-      if (o.depth <= 0.15) continue;
-      drawOtherBlade(cx, cy, o.th, o.depth, speed);
-    }
-
-    // your blade under the hands
+    // Your blade under hub (kept lower so hub stays visible at top)
     const tipLift = tipLiftSmooth;
-    blitSprite(ctx, assets["sprites/fan/blade.txt"], 92, 88 + tipLift * 0.3);
+    blitSprite(ctx, assets["sprites/fan/blade.txt"], 92, 78 + tipLift * 0.3);
+
+    // shadows under other blades
+    for (const o of others) {
+      const d = bladeDims(o.depth);
+      drawWalnutPaddle(cx, cy, o.th, d.length, d.width, { shadow: true });
+    }
+
+    // back / away blades first
+    for (const o of others) {
+      if (o.depth > 0.2) continue;
+      drawOtherBlade(cx, cy, o.th, o.depth, speed);
+    }
+
+    // hub large at top-center
+    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, cy - 32);
+
+    // front blades sweeping over the room
+    for (const o of others) {
+      if (o.depth <= 0.2) continue;
+      drawOtherBlade(cx, cy, o.th, o.depth, speed);
+    }
   }
 
   function handRemaps() {

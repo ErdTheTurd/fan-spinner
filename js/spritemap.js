@@ -22,7 +22,7 @@ export function parseGrid(text) {
 export async function loadSprite(path) {
   if (cache.has(path)) return cache.get(path);
   if (loading.has(path)) return loading.get(path);
-  const p = fetch(`${path}?v=handmade2`)
+  const p = fetch(`${path}?v=blades3`)
     .then((r) => {
       if (!r.ok) throw new Error("missing " + path);
       return r.text();
