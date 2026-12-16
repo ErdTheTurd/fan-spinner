@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Fan Spinner</title>
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <div id="app">
+    <section id="screen-intro" class="screen" hidden>
+      <div class="panel intro-panel">
+        <button type="button" class="btn-paper btn-skip" id="btn-skip-intro">Skip story</button>
+        <div id="intro-stage" class="intro-stage"></div>
+        <p id="intro-caption" class="intro-caption"></p>
+        <button type="button" class="btn-paper btn-primary" id="btn-intro-next">Next</button>
+      </div>
+    </section>
+
+    <section id="screen-creator" class="screen" hidden>
+      <header class="screen-header">
+        <h1>Make yourself</h1>
+        <p class="sub">Snip, glue, hope for the best.</p>
+      </header>
+      <div class="creator-layout">
+        <div class="preview-card panel paper-shadow" id="creator-preview" aria-label="Character preview"></div>
+        <div class="creator-controls panel">
+          <div id="creator-options"></div>
+          <button type="button" class="btn-paper btn-primary" id="btn-creator-done">Looks good!</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-dressup" class="screen" hidden>
+      <header class="screen-header">
+        <h1>Paper wardrobe</h1>
+        <p class="sub" id="dressup-unlock-hint"></p>
+      </header>
+      <div class="dressup-layout">
+        <div class="preview-card panel paper-shadow" id="dressup-preview"></div>
+        <div class="dressup-tabs panel" id="dressup-tabs"></div>
+        <button type="button" class="btn-paper btn-primary" id="btn-dressup-play">Spin!</button>
+        <button type="button" class="btn-paper btn-ghost" id="btn-dressup-back">Tweak face</button>
+      </div>
+    </section>
+
+    <section id="screen-menu" class="screen" hidden>
+      <div class="menu-hero">
+        <h1 class="title-cut">Fan Spinner</h1>
+        <p class="tagline">Hold on. That's the whole plan.</p>
+      </div>
+      <div class="menu-preview" id="menu-preview"></div>
+      <div class="menu-actions">
+        <button type="button" class="btn-paper btn-primary btn-large" id="btn-menu-play">Hold &amp; spin</button>
+        <button type="button" class="btn-paper" id="btn-menu-dress">Outfits</button>
+        <button type="button" class="btn-paper" id="btn-menu-story">Story</button>
+      </div>
+    </section>
+
+    <section id="screen-game" class="screen" hidden>
+      <div class="hud">
+        <div class="hud-chip paper-shadow"><span>Time</span><strong id="hud-time">0</strong></div>
+        <div class="hud-chip paper-shadow"><span>Turns</span><strong id="hud-spins">0</strong></div>
+        <div class="hud-chip paper-shadow grip-meter-wrap">
+          <span>Grip</span>
+          <div class="grip-track"><div class="grip-fill" id="hud-grip"></div></div>
+        </div>
+      </div>
+      <p class="hint-bar" id="game-hint">Hold anywhere to grip the blade · Release to rest (you slide!) · ←→ shift weight inward</p>
+      <canvas id="game-canvas" width="800" height="600"></canvas>
+    </section>
+
+    <section id="screen-gameover" class="screen" hidden>
+      <div class="panel gameover-panel paper-shadow">
+        <h2>Whoosh — you flew!</h2>
+        <p class="go-story" id="go-flavor"></p>
+        <dl class="score-sheet">
+          <div><dt>Survived</dt><dd id="go-time">0s</dd></div>
+          <div><dt>Rotations</dt><dd id="go-spins">0</dd></div>
+          <div><dt>Score</dt><dd id="go-score">0</dd></div>
+        </dl>
+        <p id="go-unlock" class="unlock-toast" hidden></p>
+        <button type="button" class="btn-paper btn-primary btn-large" id="btn-retry">Try again</button>
+        <button type="button" class="btn-paper" id="btn-go-menu">Menu</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

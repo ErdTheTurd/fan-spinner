@@ -1,0 +1,48 @@
+const KEY = "fan-spinner-v1";
+
+const defaults = {
+  seenIntro: false,
+  completedCreator: false,
+  character: {
+    body: "round",
+    skin: "#e8b796",
+    hairStyle: "bob",
+    hairColor: "#4a3728",
+    eyes: "wide",
+    mouth: "smile",
+  },
+  outfit: {
+    top: "tee-rust",
+    bottom: "shorts-teal",
+    hat: "none",
+    accessory: "none",
+  },
+  bestScore: 0,
+  unlocks: ["tee-rust", "shorts-teal", "none"],
+};
+
+export function loadSave() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return structuredClone(defaults);
+    return { ...structuredClone(defaults), ...JSON.parse(raw) };
+  } catch {
+    return structuredClone(defaults);
+  }
+}
+
+export function writeSave(data) {
+  localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+export function recordRun(score, unlockIds) {
+  const data = loadSave();
+  if (score > data.bestScore) data.bestScore = score;
+  const set = new Set(data.unlocks);
+  for (const id of unlockIds) set.add(id);
+  data.unlocks = [...set];
+  writeSave(data);
+  return data;
+}
+
+export { defaults };

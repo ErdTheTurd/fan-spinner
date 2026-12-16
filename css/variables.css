@@ -1,0 +1,28 @@
+@font-face {
+  font-family: "Delicious Handrawn";
+  src: url("../fonts/delicious-handrawn-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* deliberate craft palette */
+  --paper-cream: #f4ede0;
+  --paper-warm: #e8d9c4;
+  --paper-shadow: #c4a882;
+  --ink: #2d2926;
+  --ink-soft: #5c534a;
+  --rust-fan: #c45c3e;
+  --rust-dark: #8f3d2a;
+  --teal-accent: #4a8f7a;
+  --teal-muted: #a8cfc2;
+  --sky-band: #9ec9e0;
+  --highlight: #f0c14b;
+  --danger: #d94f4f;
+
+  --font-display: "Delicious Handrawn", cursive;
+  --shadow-paper: 3px 4px 0 var(--paper-shadow);
+  --shadow-lift: 5px 7px 0 rgba(92, 83, 74, 0.35);
+  --radius-cut: 4px 9px 6px 7px;
+}
