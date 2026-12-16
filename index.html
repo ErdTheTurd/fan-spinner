@@ -28,6 +28,10 @@
       <div class="creator-layout">
         <div class="preview-card panel paper-shadow" id="creator-preview" aria-label="Character preview"></div>
         <div class="creator-controls panel">
+          <label class="name-field">
+            <span class="option-label">Name</span>
+            <input type="text" id="creator-name" maxlength="16" placeholder="Pip" autocomplete="off" />
+          </label>
           <div id="creator-options"></div>
           <button type="button" class="btn-paper btn-primary" id="btn-creator-done">Looks good!</button>
         </div>
@@ -69,8 +73,12 @@
           <div class="grip-track"><div class="grip-fill" id="hud-grip"></div></div>
         </div>
       </div>
-      <p class="hint-bar" id="game-hint">Hold anywhere to grip the blade · Release to rest (you slide!) · ←→ shift weight inward</p>
-      <canvas id="game-canvas" width="800" height="600"></canvas>
+      <p class="hint-bar" id="game-hint">Hold to grip · release to rest · ←→ inward</p>
+      <p class="surge-banner" id="surge-warn" hidden>Fan surge incoming!</p>
+      <div class="game-stage">
+        <canvas id="game-canvas" width="800" height="600"></canvas>
+        <button type="button" class="btn-paper btn-inward" id="btn-shift-in" aria-label="Shift inward">INWARD</button>
+      </div>
     </section>
 
     <section id="screen-gameover" class="screen" hidden>

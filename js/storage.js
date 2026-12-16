@@ -4,6 +4,7 @@ const defaults = {
   seenIntro: false,
   completedCreator: false,
   character: {
+    name: "Pip",
     body: "round",
     skin: "#e8b796",
     hairStyle: "bob",
@@ -25,7 +26,14 @@ export function loadSave() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(defaults);
-    return { ...structuredClone(defaults), ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    return {
+      ...structuredClone(defaults),
+      ...parsed,
+      character: { ...defaults.character, ...(parsed.character || {}) },
+      outfit: { ...defaults.outfit, ...(parsed.outfit || {}) },
+      unlocks: parsed.unlocks || defaults.unlocks,
+    };
   } catch {
     return structuredClone(defaults);
   }

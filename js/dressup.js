@@ -3,22 +3,21 @@ import { mountPreview } from "./character.js";
 import { loadSave, writeSave } from "./storage.js";
 
 const CATEGORIES = [
-  { key: "top", list: OUTFITS.tops, field: "tops" },
-  { key: "bottom", list: OUTFITS.bottoms, field: "bottoms" },
-  { key: "hat", list: OUTFITS.hats, field: "hats" },
-  { key: "accessory", list: OUTFITS.accessories, field: "accessories" },
+  { key: "top", list: OUTFITS.tops },
+  { key: "bottom", list: OUTFITS.bottoms },
+  { key: "hat", list: OUTFITS.hats },
+  { key: "accessory", list: OUTFITS.accessories },
 ];
 
 export function initDressup(onPlay, onBack) {
-  const save = loadSave();
-  let outfit = { ...save.outfit };
+  let outfit = { ...loadSave().outfit };
   let tab = "top";
   const preview = document.getElementById("dressup-preview");
   const tabs = document.getElementById("dressup-tabs");
   const hint = document.getElementById("dressup-unlock-hint");
 
   function isUnlocked(item, data) {
-    return data.bestScore >= item.unlock || data.unlocks.includes(item.id);
+    return item.unlock === 0 || data.bestScore >= item.unlock || data.unlocks.includes(item.id);
   }
 
   function persist() {
@@ -48,17 +47,32 @@ export function initDressup(onPlay, onBack) {
     }
 
     const items = document.createElement("div");
-    items.className = "option-row";
+    items.className = "option-row outfit-grid";
     const cat = CATEGORIES.find((c) => c.key === tab);
     for (const item of cat.list) {
+      const unlocked = isUnlocked(item, data);
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "opt-chip";
-      if (!isUnlocked(item, data)) btn.classList.add("locked");
+      btn.className = "outfit-chip";
       btn.setAttribute("aria-pressed", String(outfit[cat.key] === item.id));
-      btn.textContent = item.label;
+      btn.disabled = !unlocked;
+
+      const label = document.createElement("span");
+      label.className = "outfit-label";
+      label.textContent = item.label;
+
+      if (!unlocked) {
+        btn.classList.add("is-locked");
+        const badge = document.createElement("span");
+        badge.className = "lock-badge";
+        badge.textContent = `Need ${item.unlock}`;
+        btn.append(label, badge);
+      } else {
+        btn.append(label);
+      }
+
       btn.onclick = () => {
-        if (!isUnlocked(item)) return;
+        if (!isUnlocked(item, loadSave())) return;
         outfit[cat.key] = item.id;
         persist();
         render();

@@ -19,7 +19,8 @@ function chipRow(label, options, current, onPick, render) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "opt-chip";
-    btn.setAttribute("aria-pressed", String(opt === current || opt.id === current || opt.hex === current));
+    const match = opt === current || opt?.id === current || opt?.hex === current;
+    btn.setAttribute("aria-pressed", String(!!match));
     if (render) render(btn, opt);
     else btn.textContent = typeof opt === "string" ? opt : opt.label;
     btn.onclick = () => onPick(opt);
@@ -33,8 +34,11 @@ export function initCreator(onDone) {
   let character = { ...save.character };
   const preview = document.getElementById("creator-preview");
   const container = document.getElementById("creator-options");
+  const nameInput = document.getElementById("creator-name");
+  nameInput.value = character.name || "Pip";
 
   function refresh() {
+    character.name = (nameInput.value || "Pip").trim() || "Pip";
     mountPreview(preview, character, save.outfit);
     container.replaceChildren(
       chipRow("Body", BODY_SHAPES, character.body, (v) => {
@@ -48,6 +52,7 @@ export function initCreator(onDone) {
         btn.classList.add("opt-swatch");
         btn.style.background = opt.hex;
         btn.title = opt.id;
+        btn.textContent = "";
       }),
       chipRow("Hair", HAIR_STYLES, character.hairStyle, (v) => {
         character.hairStyle = v;
@@ -59,6 +64,7 @@ export function initCreator(onDone) {
       }, (btn, hex) => {
         btn.classList.add("opt-swatch");
         btn.style.background = hex;
+        btn.textContent = "";
       }),
       chipRow("Eyes", EYE_STYLES, character.eyes, (v) => {
         character.eyes = v;
@@ -71,8 +77,11 @@ export function initCreator(onDone) {
     );
   }
 
+  nameInput.oninput = () => refresh();
+
   document.getElementById("btn-creator-done").onclick = () => {
     const data = loadSave();
+    character.name = (nameInput.value || "Pip").trim() || "Pip";
     data.character = character;
     data.completedCreator = true;
     writeSave(data);
