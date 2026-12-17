@@ -2,7 +2,7 @@ import { blitSprite, loadSprite } from "./spritemap.js";
 import { C, PAL, OUTFITS, SLEEVE_MAPS, GLOVE_MAPS, SKIN_TONES } from "./palette.js";
 import { drawFont } from "./font.js";
 import { loadSave, recordRun } from "./storage.js";
-import { createFpv, makeLook } from "./fpv3d.js";
+import { createFpv, makeLook, riderHeadPoint } from "./fpv3d.js";
 import {
   unlockAudio,
   setFanSpeed,
@@ -61,6 +61,14 @@ export function createGame(displayCanvas, onGameOver) {
   let lastCreak = 0;
   let fell = false;
   let lastFingerCount = 0;
+  // online: null in solo. See online.js mpApi() for the shape.
+  let mp = null;
+  let mpView = null;
+  let ridersNow = null;
+  let spectating = false;
+  let fallSpin = 0;
+  let lastOmegaMp = 0;
+  let surgeEdge = false;
 
   // Left: pinky→index  Right: index→pinky
   const LEFT_KEYS = ["KeyA", "KeyS", "KeyD", "KeyF"];
@@ -77,6 +85,8 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function neededStrength() {
+    // Online rounds keep climbing past all 8 fingers so someone always flies
+    if (mp) return Math.max(0.12, Math.min(1.6, 0.1 + omega * 0.14));
     // Rises with fan speed — low speed needs a couple fingers, high needs most
     return Math.max(0.12, Math.min(0.95, 0.1 + omega * 0.14));
   }
@@ -203,8 +213,18 @@ export function createGame(displayCanvas, onGameOver) {
     lastCreak = 0;
     fell = false;
     lastFingerCount = 0;
+    spectating = false;
+    fallSpin = 0;
+    lastOmegaMp = 0;
+    surgeEdge = false;
+    mpView = null;
+    ridersNow = null;
     for (const k of FINGER_KEYS) fingers[k] = false;
     updateHint();
+    if (mp) {
+      omega = 0.3;
+      hint = "";
+    }
   }
 
   function updateHint() {
@@ -233,7 +253,11 @@ export function createGame(displayCanvas, onGameOver) {
       if (e.target?.closest?.("input,textarea,.hud-btn")) return;
       if (FINGER_KEYS.includes(e.code)) {
         e.preventDefault();
-        if (e.repeat) return;
+        if (e.repeat) {
+          // a key held through a screen change still counts as gripping
+          fingers[e.code] = true;
+          return;
+        }
         unlockAudio();
         fingers[e.code] = true;
         if (handTimer <= 0) {
@@ -399,6 +423,10 @@ export function createGame(displayCanvas, onGameOver) {
       updateParticles(dt);
       return;
     }
+    if (mp) {
+      updateMp(dt);
+      return;
+    }
     if (fallAnim !== null) {
       fallAnim += dt;
       angle += 10 * dt;
@@ -485,6 +513,154 @@ export function createGame(displayCanvas, onGameOver) {
     updateParticles(dt);
   }
 
+  function updateMp(dt) {
+    const v = mp.view(dt);
+    mpView = v;
+    omega = v.omega;
+    ridersNow = mp.riders();
+    setFanSpeed(omega);
+    updateParticles(dt);
+    if (fallAnim !== null) {
+      fallAnim += dt;
+      fallSpin += 10 * dt;
+      angle = v.angle + mp.seatOffset + fallSpin;
+      shake = 5;
+      clearFingers();
+      if (!fell) {
+        fell = true;
+        thump();
+        spawnDust(10);
+      }
+      mp.local({ gripPos, mask: 0, fallen: true });
+      if (fallAnim > 1.5) {
+        fallAnim = null;
+        spectating = true;
+        shake = 0;
+      }
+      return;
+    }
+    angle = v.angle + mp.seatOffset;
+    // surge: the host just kicked the speed up
+    const jump = v.phase === "play" && lastOmegaMp > 0 && omega - lastOmegaMp > 0.04;
+    if (jump && !surgeEdge) {
+      whoosh();
+      shake = 4;
+      spawnDust(6);
+    }
+    surgeEdge = jump;
+    lastOmegaMp = omega;
+    if (spectating) {
+      shake = Math.max(0, shake - dt * 5);
+      return;
+    }
+    if (mp.isOut()) {
+      fallAnim = 0.001;
+      return;
+    }
+    time = v.phase === "count" ? 0 : v.t;
+    if (handTimer > 0) handTimer -= dt;
+    if (v.phase === "count") hint = "GET A GRIP. ASDF + JKL;";
+    else if (v.phase === "play" && v.t < 5) hint = "MORE SPEED NEEDS MORE FINGERS";
+    else if (v.phase === "play" && v.t > 40 && v.t < 46) hint = "TOO FAST? ARROWS CRAWL IN";
+    else hint = "";
+    surgeWarn = v.surge ? 1 : 0;
+
+    const n = fingersDown();
+    if (n > lastFingerCount) squeak();
+    lastFingerCount = n;
+    const strength = gripStrength();
+    grip = strength;
+    if (v.phase === "play") {
+      const need = neededStrength();
+      const deficit = need - strength;
+      if (deficit > 0.02) {
+        const slipRate = 0.035 + deficit * 0.22 + omega * 0.008;
+        gripPos += slipRate * dt;
+        if (Math.random() < dt * (1 + deficit * 3)) spawnSweat();
+        shake = Math.max(shake, 0.6 + deficit * 2);
+      } else if (strength >= need && n > 0) {
+        gripPos -= (0.04 + strength * 0.05) * dt;
+      } else if (n === 0) {
+        gripPos += (0.05 + omega * 0.01) * dt;
+      }
+      gripPos = Math.max(0.18, Math.min(1.05, gripPos));
+    }
+    const tipTarget = (gripPos - 0.3) * 20;
+    tipLiftSmooth += (tipTarget - tipLiftSmooth) * Math.min(1, dt * 10);
+    gripBarSmooth += (strength - gripBarSmooth) * Math.min(1, easeOutCubic(Math.min(1, dt * 12)));
+    const slipTarget = Math.max(0, Math.min(1, (gripPos - 0.2) / 0.8));
+    slipMeterSmooth += (slipTarget - slipMeterSmooth) * Math.min(1, dt * 10);
+    if (omega > 2 && time - lastCreak > 1.4) {
+      creak();
+      lastCreak = time;
+    }
+    if (v.phase === "play" && gripPos >= 1) {
+      fallAnim = 0.001;
+      mp.local({ gripPos, mask: 0, fallen: true });
+      return;
+    }
+    mp.local({ gripPos, mask: fingerMask(), fallen: false });
+    shake = Math.max(0, shake - dt * 5) + (omega > 3.5 ? 0.5 : 0);
+  }
+
+  function plate(x, y, w, h) {
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = PAL["8"];
+    ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.fillStyle = PAL["7"];
+    ctx.fillRect(x + 1, y + h - 3, w - 2, 2);
+  }
+
+  function drawNameTags(camGrip) {
+    if (!ridersNow) return;
+    for (const r of ridersNow) {
+      if (r.fall !== null) continue;
+      const hp = riderHeadPoint(r.blade, r.gripPos, null);
+      const p = fpv.projectFanPoint([hp[0], hp[1] + 0.28, hp[2]], camGrip);
+      if (!p) continue;
+      const label = r.name || "?";
+      const tw = label.length * 6 - 1;
+      let x = Math.round(p[0] - tw / 2);
+      let y = Math.round(p[1] - 14);
+      x = Math.max(3, Math.min(W - tw - 5, x));
+      y = Math.max(44, Math.min(H - 40, y));
+      plate(x - 3, y - 2, tw + 6, 12);
+      drawFont(ctx, label, x, y, C.text, 1);
+      ctx.fillStyle = PAL["1"];
+      const px = Math.max(x, Math.min(x + tw - 1, Math.round(p[0])));
+      ctx.fillRect(px - 1, y + 10, 3, 1);
+      ctx.fillRect(px, y + 11, 1, 1);
+    }
+  }
+
+  function drawMpHud() {
+    const v = mpView;
+    if (!v) return;
+    const left = v.phase === "count" ? v.total + " ON THE FAN" : v.alive + " LEFT";
+    const tw = left.length * 6 - 1;
+    const lx = ((W - tw) / 2) | 0;
+    plate(lx - 5, 4, tw + 10, 14);
+    drawFont(ctx, left, lx, 7, v.alive <= 2 && v.phase === "play" ? C.danger : C.text, 1);
+    if (v.phase === "count") {
+      const n = String(Math.max(1, Math.ceil(v.count)));
+      plate(W / 2 - 15, 66, 30, 32);
+      drawFont(ctx, n, W / 2 - 7, 71, C.danger, 3);
+    } else if (v.phase === "play" && v.t < 0.9) {
+      plate(W / 2 - 30, 66, 60, 20);
+      drawFont(ctx, "HOLD ON", W / 2 - 20, 72, C.danger, 1);
+    }
+    let banner = "";
+    if (v.phase === "end") banner = mp.endText();
+    else if (spectating) banner = "YOU FLEW. WATCHING...";
+    if (banner) {
+      const bw = banner.length * 6 - 1;
+      const bx = ((W - bw) / 2) | 0;
+      plate(bx - 6, 92, bw + 12, 16);
+      drawFont(ctx, banner, bx, 96, v.phase === "end" ? C.danger : C.text, 1);
+    }
+  }
+
   function endRun() {
     stop();
     stopFan();
@@ -531,7 +707,7 @@ export function createGame(displayCanvas, onGameOver) {
     ctx.fillRect(-4, -4, W + 8, H + 8);
 
     if (fallAnim !== null) {
-      fpv.render(ctx, { angle, gripPos, omega: 8, fall: fallAnim, sx, sy });
+      fpv.render(ctx, { angle, gripPos, omega: 8, fall: fallAnim, sx, sy, riders: ridersNow });
       drawParticles();
       ctx.fillStyle = PAL["1"];
       ctx.fillRect(W / 2 - 26, H / 2 - 3, 52, 13);
@@ -543,6 +719,15 @@ export function createGame(displayCanvas, onGameOver) {
       return;
     }
 
+    if (mp && spectating) {
+      fpv.render(ctx, { angle, gripPos: 0.35, omega, fall: null, sx, sy, fingerMask: 0, time: ts / 1000, look: null, riders: ridersNow });
+      drawParticles();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      drawNameTags(0.35);
+      drawMpHud();
+      present();
+      return;
+    }
     fpv.render(ctx, {
       angle,
       gripPos,
@@ -553,10 +738,13 @@ export function createGame(displayCanvas, onGameOver) {
       fingerMask: fingerMask(),
       time: ts / 1000,
       look: window.__fanNoHands ? null : handLook(),
+      riders: ridersNow,
     });
     drawParticles();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (mp) drawNameTags(gripPos);
     drawHud();
+    if (mp) drawMpHud();
     present();
   }
 
@@ -569,7 +757,8 @@ export function createGame(displayCanvas, onGameOver) {
     raf = requestAnimationFrame(loop);
   }
 
-  async function start() {
+  async function start(mpSession = null) {
+    mp = mpSession;
     if (!assets) await loadAssets();
     unlockAudio();
     reset();
@@ -600,7 +789,10 @@ export function createGame(displayCanvas, onGameOver) {
     start,
     stop,
     layout,
+    isOnline: () => !!mp,
     getState: () => ({
+      spectating,
+      online: !!mp,
       time,
       grip,
       gripPos,

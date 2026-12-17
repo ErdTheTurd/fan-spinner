@@ -10,6 +10,7 @@
 <body>
   <div id="boot">LOADING...</div>
   <button type="button" id="mute-toggle" hidden>SOUND ON</button>
+  <div id="net-banner" hidden></div>
   <div id="app" hidden>
     <section id="screen-intro" class="screen" hidden>
       <canvas id="intro-canvas" width="384" height="216"></canvas>
@@ -52,8 +53,64 @@
         <canvas id="menu-preview" class="preview" width="160" height="220"></canvas>
         <div class="pix-actions col">
           <button type="button" class="pix-btn primary" id="btn-menu-play">PLAY</button>
+          <button type="button" class="pix-btn online" id="btn-menu-online">PLAY ONLINE</button>
           <button type="button" class="pix-btn" id="btn-menu-dress">OUTFITS</button>
           <button type="button" class="pix-btn" id="btn-menu-story">STORY</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-online" class="screen" hidden>
+      <div class="menu-layout">
+        <canvas id="online-title" class="pix-head" width="8" height="8"></canvas>
+        <p class="pix-sub">ONE FAN. FIVE BLADES. LAST ONE HOLDING WINS.</p>
+        <div id="online-home" class="pix-actions col">
+          <button type="button" class="pix-btn primary" id="btn-create-room">CREATE ROOM</button>
+          <button type="button" class="pix-btn" id="btn-join-room">JOIN ROOM</button>
+          <button type="button" class="pix-btn" id="btn-online-back">BACK</button>
+        </div>
+        <div id="online-join" class="join-box" hidden>
+          <p class="pix-sub">TYPE THE ROOM CODE</p>
+          <canvas id="code-entry" class="code-entry" width="8" height="8"></canvas>
+          <input id="code-input" class="code-input" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Room code" />
+          <div class="pix-actions">
+            <button type="button" class="pix-btn primary" id="btn-join-go">JOIN</button>
+            <button type="button" class="pix-btn" id="btn-join-back">BACK</button>
+          </div>
+        </div>
+        <p class="pix-sub mp-status" id="online-status"></p>
+      </div>
+    </section>
+
+    <section id="screen-lobby" class="screen" hidden>
+      <div class="lobby-layout">
+        <canvas id="lobby-head" class="pix-head" width="8" height="8"></canvas>
+        <div class="lobby-body">
+          <canvas id="lobby-fan" class="lobby-fan" width="112" height="112"></canvas>
+          <ol id="lobby-seats" class="lobby-seats"></ol>
+        </div>
+        <div class="share-row">
+          <span class="share-link" id="lobby-link"></span>
+          <button type="button" class="pix-btn small" id="btn-copy-link">COPY</button>
+        </div>
+        <p class="pix-sub" id="lobby-status"></p>
+        <div class="pix-actions">
+          <button type="button" class="pix-btn primary" id="btn-lobby-start">START</button>
+          <button type="button" class="pix-btn" id="btn-lobby-leave">LEAVE</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-mpresult" class="screen" hidden>
+      <div class="go-box mp-result">
+        <canvas id="mpr-head" class="pix-head" width="8" height="8"></canvas>
+        <canvas id="mpr-winner" class="preview" width="160" height="220"></canvas>
+        <ol id="mpr-list" class="mpr-list"></ol>
+        <p class="pix-sub" id="mpr-status"></p>
+        <div class="pix-actions">
+          <button type="button" class="pix-btn primary" id="btn-rematch">REMATCH</button>
+          <button type="button" class="pix-btn" id="btn-mpr-room">ROOM</button>
+          <button type="button" class="pix-btn" id="btn-mpr-leave">LEAVE</button>
         </div>
       </div>
     </section>

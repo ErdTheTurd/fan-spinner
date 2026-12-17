@@ -345,3 +345,141 @@ html, body {
   font-size: 11px;
   font-weight: 700;
 }
+
+
+/* ---- online ---------------------------------------------------------- */
+#screen-online [hidden], #screen-lobby [hidden], #screen-mpresult [hidden] { display: none !important; }
+.pix-btn.online {
+  background: #e07058;
+  color: #fff6dc;
+  border-top-color: #f0b890;
+  border-left-color: #e07058;
+  border-right-color: #c04838;
+  border-bottom-color: #5c3d28;
+}
+.pix-btn.small { font-size: 10px; padding: 6px 10px; }
+.pix-btn.off, .pix-btn:disabled {
+  background: #e8d4b0;
+  color: #b09060;
+  border-top-color: #f5e6c8;
+  border-left-color: #f5e6c8;
+  border-right-color: #b09060;
+  border-bottom-color: #987848;
+  cursor: not-allowed;
+}
+.pix-head { display: block; image-rendering: pixelated; }
+.mp-status { color: #c04838; min-height: 14px; font-weight: 700; }
+.join-box { display: flex; flex-direction: column; align-items: center; gap: 12px; position: relative; }
+.code-entry { display: block; cursor: text; image-rendering: pixelated; }
+.code-input {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.lobby-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 470px;
+  background: #f5e6c8;
+  border-top: 5px solid #d49a60;
+  border-left: 5px solid #b87c48;
+  border-right: 5px solid #5c3d28;
+  border-bottom: 6px solid #3d2a1c;
+  padding: 14px 14px 16px;
+}
+.lobby-body { display: flex; gap: 12px; align-items: center; width: 100%; justify-content: center; flex-wrap: wrap; }
+.lobby-fan {
+  width: 224px;
+  height: 224px;
+  image-rendering: pixelated;
+  border-top: 3px solid #5c3d28;
+  border-left: 3px solid #5c3d28;
+  border-right: 3px solid #d49a60;
+  border-bottom: 3px solid #d49a60;
+}
+.lobby-seats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; min-width: 190px; flex: 1; }
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #fff6dc;
+  border-top: 2px solid #d49a60;
+  border-left: 2px solid #b87c48;
+  border-right: 2px solid #5c3d28;
+  border-bottom: 2px solid #3d2a1c;
+  padding: 3px 6px 3px 3px;
+  font-weight: 700;
+  font-size: 11px;
+}
+.seat-row.empty { background: #e8d4b0; color: #987848; border-style: dashed; border-color: #b09060; }
+.seat-row.you { background: #f0b890; }
+.seat-num {
+  width: 16px;
+  text-align: center;
+  color: #fff6dc;
+  background: #5c3d28;
+  padding: 2px 0;
+  font-size: 10px;
+}
+.seat-row.empty .seat-num { background: #b09060; }
+.seat-face { width: 30px; height: 26px; image-rendering: pixelated; border: 1px solid #3d2a1c; }
+.seat-row.empty .seat-face { border-color: #b09060; }
+.seat-name { flex: 1; letter-spacing: 0.05em; }
+.seat-tag { font-size: 9px; padding: 1px 4px; background: #48a090; color: #fff6dc; }
+.seat-tag.host { background: #c04838; }
+.share-row { display: flex; gap: 8px; align-items: center; width: 100%; }
+.share-link {
+  flex: 1;
+  font-size: 10px;
+  font-weight: 700;
+  background: #fff6dc;
+  border-top: 2px solid #5c3d28;
+  border-left: 2px solid #5c3d28;
+  border-right: 2px solid #d49a60;
+  border-bottom: 2px solid #d49a60;
+  padding: 7px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+  text-transform: uppercase;
+}
+
+.mp-result { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mpr-list { list-style: none; margin: 0; padding: 0; width: 100%; }
+.mpr-list li {
+  display: flex;
+  gap: 8px;
+  padding: 5px 2px;
+  border-bottom: 1px dashed #b09060;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mpr-list li span:nth-child(2) { flex: 1; text-align: left; }
+.mpr-list li span:nth-child(3) { color: #c04838; font-size: 10px; }
+.mpr-list li:first-child span:nth-child(3) { color: #2e7a6e; }
+
+#net-banner {
+  position: fixed;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%) rotate(-1deg);
+  z-index: 30;
+  background: #c04838;
+  color: #fff6dc;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 7px 12px;
+  border-bottom: 3px solid #5c3d28;
+}
+#net-banner[hidden] { display: none; }

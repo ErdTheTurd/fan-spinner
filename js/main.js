@@ -3,6 +3,7 @@ import { runIntro } from "./intro.js";
 import { initCreator } from "./creator.js";
 import { initDressup } from "./dressup.js";
 import { createGame } from "./game.js";
+import { createOnline, cleanCode } from "./online.js";
 import { warmCharacterCache, mountPreview } from "./character.js";
 import { loadMutePref, setMuted, isMuted, unlockAudio, blip, blipOk } from "./audio.js";
 
@@ -13,7 +14,14 @@ const screens = {
   menu: document.getElementById("screen-menu"),
   game: document.getElementById("screen-game"),
   gameover: document.getElementById("screen-gameover"),
+  online: document.getElementById("screen-online"),
+  lobby: document.getElementById("screen-lobby"),
+  mpresult: document.getElementById("screen-mpresult"),
 };
+
+// ?room=CODE share links auto-join once the player has a character
+let pendingRoom = cleanCode(new URLSearchParams(location.search).get("room"));
+if (pendingRoom.length !== 4) pendingRoom = "";
 
 const muteBtn = document.getElementById("mute-toggle");
 
@@ -52,7 +60,7 @@ function openCreatorFlow(firstRun) {
     writeSave(d);
     show("dressup");
     initDressup(
-      () => (firstRun ? startGame() : gotoMenu()),
+      () => (firstRun ? (pendingRoom ? joinPending() : startGame()) : gotoMenu()),
       () => openCreatorFlow(false)
     );
   });
@@ -79,6 +87,14 @@ const game = createGame(canvas, (result) => {
   } else u.hidden = true;
 });
 
+const online = createOnline({ show, game, gotoMenu });
+
+function joinPending() {
+  const c = pendingRoom;
+  pendingRoom = "";
+  if (!online.joinCode(c)) gotoMenu();
+}
+
 function startGame() {
   unlockAudio();
   show("game");
@@ -95,6 +111,7 @@ function clickBlip(fn) {
 }
 
 document.getElementById("btn-menu-play").onclick = clickBlip(startGame);
+document.getElementById("btn-menu-online").onclick = clickBlip(() => online.open());
 document.getElementById("btn-menu-dress").onclick = clickBlip(() => {
   show("dressup");
   initDressup(startGame, () => {
@@ -116,6 +133,9 @@ const save = loadSave();
 if (!save.seenIntro) {
   show("intro");
   runIntro(finishIntro);
+} else if (pendingRoom && save.completedCreator) {
+  warmCharacterCache().then(joinPending);
 } else {
   gotoMenu();
 }
+window.__fanOnline = online;

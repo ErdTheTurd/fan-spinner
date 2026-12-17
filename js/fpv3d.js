@@ -150,6 +150,163 @@ function buildHands(rEye, mask, look) {
   return prims;
 }
 
+
+// ---- other players (online) -------------------------------------------------
+// Each rider lies along their own blade like you do: hands on the blade edges,
+// head out near the tip, body hanging past it. Built in blade-i coordinates
+// (s along, t across, n off the top face) and rotated into the fan frame.
+export const RIDER_ID0 = 100; // 100 + 14 * (blade - 1) + part
+// Riders sit a little further in than your own eye so the neighbours on the
+// side blades stay inside the frame instead of hanging off the screen edge.
+const RIDER_IN = 0.6;
+function bladeToFanI(i, s, t, n) {
+  const p = bladeToFan(s, t, n);
+  const phi = (i * 2 * Math.PI) / BLADES;
+  const c = Math.cos(phi), sn = Math.sin(phi);
+  return [p[0] * c + p[2] * sn, p[1], -p[0] * sn + p[2] * c];
+}
+function rampShader(r) {
+  return (nrm) => {
+    const l = nrm[0] * LIGHT[0] + nrm[1] * LIGHT[1] + nrm[2] * LIGHT[2];
+    if (l > 0.74) return r[2];
+    if (l > 0.18) return r[1];
+    return r[0];
+  };
+}
+// split capsule: one ramp near pa (u < cut), another past it
+function splitShader(a, b, cut) {
+  const sa = rampShader(a), sb = rampShader(b);
+  return (nrm, u) => (u < cut ? sa(nrm) : sb(nrm));
+}
+function headShader(look, i) {
+  const phi = (i * 2 * Math.PI) / BLADES;
+  const d = [Math.sin(phi), 0, Math.cos(phi)];
+  const td = [Math.cos(phi), 0, -Math.sin(phi)];
+  const skin = rampShader(look.skin);
+  return (nrm) => {
+    const ns = nrm[0] * d[0] + nrm[2] * d[2];
+    const nt = nrm[0] * td[0] + nrm[2] * td[2];
+    // face looks in toward the hub: two ink eyes and a mouth line
+    if (ns < -0.7) {
+      const at = Math.abs(nt);
+      if (at > 0.2 && at < 0.42 && nrm[1] > 0.08 && nrm[1] < 0.34) return P["1"];
+      if (at < 0.18 && nrm[1] < -0.12 && nrm[1] > -0.26) return look.skin[0];
+    }
+    return skin(nrm);
+  };
+}
+
+/** Compact u32 look for a rider, from palette hex ramps (dark, mid, light). */
+export function makeRiderLook(o) {
+  const u3 = (r) => (r ? r.map(hexU32) : null);
+  return {
+    key: JSON.stringify(o),
+    skin: u3(o.skin),
+    hair: u3(o.hair),
+    hairStyle: o.hairStyle || "none",
+    top: u3(o.top),
+    longSleeve: !!o.longSleeve,
+    bottom: u3(o.bottom),
+    shortLegs: !!o.shortLegs,
+    shoes: u3(o.shoes),
+    gloves: u3(o.gloves),
+    hat: u3(o.hat),
+    hatKind: o.hatKind || "none",
+    body: o.body || "round",
+  };
+}
+
+/** Where a rider's head sits in the fan frame (for name tags). */
+export function riderHeadPoint(i, gripPos, fall) {
+  const f = fall || 0;
+  const s0 = eyeRadius(gripPos) - RIDER_IN + f * 2.6;
+  return bladeToFanI(i, s0 + 0.02, 0, 0.5 - 3.4 * f * f);
+}
+
+function buildRider(i, r) {
+  const L = r.look;
+  const prims = [];
+  const f = r.fall || 0;
+  const base = RIDER_ID0 + 14 * (i - 1);
+  const s0 = eyeRadius(r.gripPos) - RIDER_IN + f * 2.6;
+  const drop = -3.4 * f * f;
+  const P3 = (s, t, n) => bladeToFanI(i, s0 + s, t, n + drop);
+  const torsoR = L.body === "wide" ? 0.17 : L.body === "tall" ? 0.125 : 0.15;
+  const legLen = L.body === "tall" ? 0.78 : 0.66;
+  const skin = rampShader(L.skin);
+  const kick = r.kick || 0;
+
+  // head + hair
+  const H = P3(0.02, 0, 0.24);
+  const H2 = P3(0.021, 0, 0.241);
+  prims.push(cap(H, H2, 0.12, base, headShader(L, i)));
+  if (L.hair && L.hairStyle !== "none") {
+    const hs = rampShader(L.hair);
+    const big = L.hairStyle === "curls" ? 0.14 : 0.128;
+    prims.push(cap(P3(0.06, 0, 0.27), P3(0.1, 0, 0.26), big, base + 1, hs));
+    if (L.hairStyle === "pony") prims.push(cap(P3(0.14, 0, 0.27), P3(0.34, 0, 0.16 + kick * 0.04), 0.04, base + 2, hs));
+    if (L.hairStyle === "spikes") {
+      for (const tt of [-0.06, 0, 0.06]) prims.push(cap(P3(0.04, tt, 0.36), P3(0.1, tt * 1.4, 0.43), 0.03, base + 2, hs));
+    }
+    if (L.hairStyle === "bob") prims.push(cap(P3(0.04, -0.1, 0.2), P3(0.04, 0.1, 0.2), 0.07, base + 2, hs));
+  }
+  if (L.hat && L.hatKind === "backwards-cap") {
+    const hc = rampShader(L.hat);
+    prims.push(cap(P3(0.04, 0, 0.3), P3(0.08, 0, 0.3), 0.115, base + 3, hc));
+    prims.push(cap(P3(0.12, 0, 0.3), P3(0.24, 0, 0.29), 0.05, base + 3, hc));
+  } else if (L.hat && L.hatKind === "scrunchie") {
+    prims.push(cap(P3(0.14, -0.04, 0.28), P3(0.14, 0.04, 0.28), 0.04, base + 3, rampShader(L.hat)));
+  }
+
+  // torso, hanging off past the tip
+  const sh = P3(0.2, 0, 0.13);
+  const hip = P3(0.72, 0, -0.04);
+  prims.push(cap(sh, hip, torsoR, base + 4, rampShader(L.top)));
+
+  // legs flung outward, kicking a little when slipping
+  for (const side of [-1, 1]) {
+    const k = side * kick;
+    const a = P3(0.8, side * 0.08, -0.06);
+    const b = P3(0.8 + legLen, side * 0.12, -0.3 + k * 0.08);
+    const legSh = L.shortLegs ? splitShader(L.bottom, L.skin, 0.42) : rampShader(L.bottom);
+    prims.push(cap(a, b, 0.066, base + 5 + (side > 0 ? 1 : 0), legSh));
+    prims.push(cap(b, P3(0.86 + legLen, side * 0.13, -0.24 + k * 0.08), 0.062, base + 7, rampShader(L.shoes)));
+  }
+
+  // arms reach in to the blade edges; a hand with no fingers on lifts off
+  for (const side of [-1, 1]) {
+    const nHeld = side < 0 ? r.leftHeld : r.rightHeld;
+    const lift = f > 0 ? 0.35 : nHeld === 0 ? 0.16 : nHeld < 2 ? 0.06 : 0;
+    const out = f > 0 ? 0.2 : nHeld === 0 ? 0.08 : 0;
+    const gripS = -0.8 + (f > 0 ? 0.45 : 0);
+    const shoulder = P3(0.2, side * (torsoR + 0.03), 0.15);
+    const elbow = P3(-0.32, side * (BLADE_W / 2 + 0.06 + out), 0.16 + lift * 0.6);
+    const hand = P3(gripS, side * (BLADE_W / 2 - 0.02 + out), 0.05 + lift);
+    const sleeveCut = L.longSleeve ? 0.92 : 0.28;
+    prims.push(cap(shoulder, elbow, 0.064, base + 8 + (side > 0 ? 1 : 0), splitShader(L.top, L.skin, sleeveCut)));
+    prims.push(cap(elbow, hand, 0.056, base + 8 + (side > 0 ? 1 : 0), L.longSleeve ? splitShader(L.top, L.skin, 0.75) : skin));
+    const fist = P3(gripS - 0.07, side * (BLADE_W / 2 + 0.01 + out), 0.02 + lift);
+    prims.push(cap(hand, fist, 0.064, base + 10 + (side > 0 ? 1 : 0), L.gloves ? rampShader(L.gloves) : skin));
+  }
+  return prims;
+}
+
+function buildRiders(riders) {
+  const out = [];
+  for (const r of riders || []) {
+    if (!r || !r.look || r.blade < 1 || r.blade >= BLADES) continue;
+    if (r.fall != null && r.fall > 1.6) continue;
+    for (const p of buildRider(r.blade, r)) out.push(p);
+  }
+  return out;
+}
+function ridersKey(riders) {
+  if (!riders || !riders.length) return "";
+  return riders
+    .map((r) => [r.blade, r.gripPos.toFixed(2), r.leftHeld, r.rightHeld, r.fall == null ? "-" : r.fall.toFixed(2), r.kick || 0, r.look.key].join(","))
+    .join(";");
+}
+
 const ID = {
   ceil: 1, wallN: 2, wallS: 3, wallE: 4, wallW: 5, floor: 6,
   box0: 10, // room boxes 10..39
@@ -627,16 +784,18 @@ export function createFpv() {
    * state: { angle, gripPos, omega, fall (seconds or null), sx, sy }
    */
   function render(ctx, state) {
-    const { angle, gripPos, omega = 0, fall = null, sx = 0, sy = 0, fingerMask = 255, look = null, time = 0 } = state;
+    const { angle, gripPos, omega = 0, fall = null, sx = 0, sy = 0, fingerMask = 255, look = null, time = 0, riders = null } = state;
     const falling = fall !== null;
     const rEye = eyeRadius(gripPos);
     const cam = [0, EYE_H, rEye];
-    const key = rEye.toFixed(3) + "|" + fingerMask + "|" + (look ? look.key : "none");
+    const rk = ridersKey(riders);
+    const key = rEye.toFixed(3) + "|" + fingerMask + "|" + (look ? look.key : "none") + "|" + rk;
     if (falling) {
-      renderFanLayer([0, EYE_H - 3.2 * fall * fall, rEye], []);
+      renderFanLayer([0, EYE_H - 3.2 * fall * fall, rEye], buildRiders(riders));
       fanKey = "";
     } else if (key !== fanKey) {
-      renderFanLayer(cam, look ? buildHands(rEye, fingerMask, look) : []);
+      const extra = look ? buildHands(rEye, fingerMask, look) : [];
+      renderFanLayer(cam, rk ? extra.concat(buildRiders(riders)) : extra);
       fanKey = key;
     }
     // room camera (world frame)
@@ -774,5 +933,10 @@ export function createFpv() {
     return project([t * ca, t * sa, s], cam);
   }
 
-  return { render, projectBladePoint };
+  /** Screen point for a fan-frame point, from your eye at gripPos (null if behind). */
+  function projectFanPoint(p, gripPos) {
+    return project(p, [0, EYE_H, eyeRadius(gripPos)]);
+  }
+
+  return { render, projectBladePoint, projectFanPoint };
 }
