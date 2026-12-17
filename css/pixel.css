@@ -1,4 +1,10 @@
-* { box-sizing: border-box; image-rendering: pixelated; image-rendering: crisp-edges; }
+* {
+  box-sizing: border-box;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  -ms-interpolation-mode: nearest-neighbor;
+}
 
 html, body {
   margin: 0;
@@ -280,17 +286,34 @@ html, body {
   padding: 18px 16px 16px;
 }
 
-.game-wrap { position: relative; display: inline-block; }
+#screen-game {
+  max-width: none;
+  width: 100vw;
+  min-height: 100vh;
+  justify-content: center;
+  padding: 0;
+  background: #e8d4b0; /* letterbox */
+}
+
+.game-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
 
 #game-canvas, #intro-canvas {
   display: block;
   image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  -ms-interpolation-mode: nearest-neighbor;
   border-top: 4px solid #d49a60;
   border-left: 4px solid #b87c48;
   border-right: 4px solid #5c3d28;
   border-bottom: 4px solid #3d2a1c;
   background: #e8d4b0;
   touch-action: none;
+  /* Width/height set in JS to an integer multiple of 384×216 — never stretch via CSS alone */
 }
 
 .go-box {

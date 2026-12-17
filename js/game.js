@@ -15,6 +15,12 @@ import {
 export const W = 384;
 export const H = 216;
 const TUTORIAL = 10;
+/** Ceiling-height FPV: eye near blade plane, floor far below */
+const EYE_Y = 64;
+const CEIL_H = 50;
+const HORIZON = 172;
+/** Visible ~14° pitch as vertical shear across the blade span (clear parallelogram) */
+const BLADE_PITCH = 18;
 
 function skinMap(id) {
   return (SKIN_TONES.find((s) => s.id === id) || SKIN_TONES[1]).map;
@@ -158,15 +164,19 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function layout() {
-    const maxW = Math.min(window.innerWidth - 8, 1152);
-    const maxH = Math.min(window.innerHeight - 40, 648);
+    // Integer nearest-neighbor fit with letterboxing (CSS fills the rest)
+    const padX = 8;
+    const padY = 8;
+    const maxW = Math.max(W, window.innerWidth - padX * 2);
+    const maxH = Math.max(H, window.innerHeight - padY * 2);
     scale = Math.max(1, Math.floor(Math.min(maxW / W, maxH / H)));
     displayCanvas.width = W * scale;
     displayCanvas.height = H * scale;
     displayCanvas.style.width = `${W * scale}px`;
     displayCanvas.style.height = `${H * scale}px`;
-    dctx = displayCanvas.getContext("2d");
+    dctx = displayCanvas.getContext("2d", { alpha: false });
     dctx.imageSmoothingEnabled = false;
+    dctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   function spawnDust(n = 4) {
@@ -174,7 +184,7 @@ export function createGame(displayCanvas, onGameOver) {
       particles.push({
         kind: "dust",
         x: 140 + Math.random() * 100,
-        y: 100 + Math.random() * 30,
+        y: EYE_Y + 20 + Math.random() * 30,
         vx: (Math.random() - 0.5) * 40,
         vy: 10 + Math.random() * 30,
         life: 0.4 + Math.random() * 0.5,
@@ -315,188 +325,315 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function drawMode7Floor(a, speed) {
-    // Floor starts just below eye-level hub plane (in-plane FPV, not top-down)
-    const horizon = 108;
-    const bottom = H - 52;
+    // Floor is FAR below — small Mode-7 wedge at the bottom of the view
+    const horizon = HORIZON;
+    const bottom = H;
     const cos = Math.cos(a);
     const sin = Math.sin(a);
-    const scale0 = 42 + gripPos * 28;
-    const img = ctx.getImageData(0, horizon, W, bottom - horizon);
-    const data = img.data;
+    // Tiny scale0 = distant floor from ceiling height
+    const scale0 = 6 + gripPos * 5;
     const fh = bottom - horizon;
-    for (let sy = 0; sy < fh; sy += 2) {
-      const depth = (sy + 8) / (H - horizon);
-      const rowScale = scale0 / (depth * depth * 12 + 0.8);
+    const img = ctx.getImageData(0, horizon, W, fh);
+    const data = img.data;
+    for (let sy = 0; sy < fh; sy++) {
+      const depth = (sy + 4) / (fh + 4);
+      const rowScale = scale0 / (depth * depth * 10 + 0.55);
       const yWorld = rowScale;
-      for (let sx = 0; sx < W; sx += 2) {
+      for (let sx = 0; sx < W; sx++) {
         const xOff = (sx - W / 2) / W;
-        const xWorld = xOff * rowScale * 2.8;
+        const xWorld = xOff * rowScale * 3.2;
         const rx = xWorld * cos - yWorld * sin;
         const ry = xWorld * sin + yWorld * cos;
         const [r, g, b] = sampleFloor(rx + 32, ry + 32);
-        for (let dy = 0; dy < 2 && sy + dy < fh; dy++) {
-          for (let dx = 0; dx < 2 && sx + dx < W; dx++) {
-            const i = ((sy + dy) * W + (sx + dx)) * 4;
-            data[i] = r;
-            data[i + 1] = g;
-            data[i + 2] = b;
-            data[i + 3] = 255;
-          }
-        }
+        const i = (sy * W + sx) * 4;
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+        data[i + 3] = 255;
       }
     }
     ctx.putImageData(img, 0, horizon);
-    // high-speed smear: flat cream strips, not glow
-    if (speed > 3) {
+    // Hard pixel smear streaks at high speed (not soft blur)
+    if (speed > 3.2) {
       ctx.fillStyle = PAL["8"];
-      for (let i = 0; i < 4; i++) {
-        const x = ((a * 40 + i * 47) % (W + 20)) - 10;
-        ctx.fillRect(x | 0, horizon + 4 + i * 12, 18, 2);
+      for (let i = 0; i < 5; i++) {
+        const x = (((a * 55 + i * 61) % (W + 24)) - 12) | 0;
+        ctx.fillRect(x, horizon + 2 + i * 8, 10 + (i % 3) * 4, 1);
       }
     }
   }
 
-  function drawCeiling(a, speed) {
-    // Ceiling band above the eye-level blade plane
-    const ceilH = 108;
-    ctx.fillStyle = PAL["8"];
-    ctx.fillRect(0, 0, W, ceilH);
-    ctx.fillStyle = PAL["9"];
-    ctx.fillRect(0, 0, W, 14);
-    const beamX = 48 + ((Math.cos(a * 0.6) * 50) | 0);
-    ctx.fillStyle = PAL["9"];
-    ctx.fillRect(beamX, 0, 22, ceilH - 8);
+  function drawPopcornCeiling() {
     ctx.fillStyle = PAL["7"];
-    ctx.fillRect(beamX + 22, 0, 8, ceilH - 8);
-    blitSprite(ctx, assets["sprites/world/skylight.txt"], beamX - 10, 8);
-    {
-      const th = a * 0.85;
-      const x = (W / 2 + Math.cos(th) * 150 - 40) | 0;
-      const y = (20 + Math.sin(th) * 14) | 0;
-      blitSprite(ctx, assets["sprites/world/wall_window.txt"], x, y);
+    ctx.fillRect(0, 0, W, CEIL_H);
+    // Dense popcorn stipple — hard pixels, readable as ceiling
+    for (let y = 0; y < CEIL_H; y++) {
+      for (let x = 0; x < W; x++) {
+        const n = ((x * 17 + y * 31) ^ (x * 7 + y * 13)) & 7;
+        if (n === 0) {
+          ctx.fillStyle = PAL["9"];
+          ctx.fillRect(x, y, 1, 1);
+        } else if (n === 1) {
+          ctx.fillStyle = PAL["8"];
+          ctx.fillRect(x, y, 1, 1);
+        } else if (n === 2) {
+          ctx.fillStyle = PAL["6"];
+          ctx.fillRect(x, y, 1, 1);
+        } else if (n === 3) {
+          ctx.fillStyle = PAL["5"];
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
     }
-    {
-      const th = a * 0.85 + 2.4;
-      const x = (W / 2 + Math.cos(th) * 130 - 20) | 0;
-      const y = (28 + Math.sin(th) * 12) | 0;
-      blitSprite(ctx, assets["sprites/world/picture.txt"], x, y);
-    }
-    {
-      const th = a * 1.05 + 1.1;
-      const x = (W / 2 + Math.cos(th) * 95 - 14) | 0;
-      const y = (34 + Math.sin(th) * 10) | 0;
-      blitSprite(ctx, assets["sprites/world/lamp.txt"], x, y);
-    }
+    // Ceiling/wall join
+    ctx.fillStyle = PAL["2"];
+    ctx.fillRect(0, CEIL_H - 2, W, 2);
+  }
+
+  function drawDownrodAndMotor(cx, eyeY) {
+    // Canopy plate on ceiling
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(cx - 18, 0, 36, 6);
+    ctx.fillStyle = PAL.H;
+    ctx.fillRect(cx - 16, 1, 32, 4);
+    ctx.fillStyle = PAL.I;
+    ctx.fillRect(cx - 12, 2, 24, 2);
+    // Downrod
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(cx - 3, 5, 6, eyeY - 28);
+    ctx.fillStyle = PAL.H;
+    ctx.fillRect(cx - 2, 5, 4, eyeY - 28);
+    ctx.fillStyle = PAL.J;
+    ctx.fillRect(cx - 1, 8, 1, eyeY - 34);
+    // Motor housing above hub
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(cx - 22, eyeY - 28, 44, 18);
+    ctx.fillStyle = PAL["2"];
+    ctx.fillRect(cx - 20, eyeY - 26, 40, 14);
+    ctx.fillStyle = PAL.H;
+    ctx.fillRect(cx - 16, eyeY - 24, 32, 10);
+    ctx.fillStyle = PAL.I;
+    ctx.fillRect(cx - 12, eyeY - 22, 24, 6);
+    // Light kit under hub (small glass bowl)
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(cx - 14, eyeY + 18, 28, 10);
+    ctx.fillStyle = PAL["9"];
+    ctx.fillRect(cx - 12, eyeY + 19, 24, 7);
+    ctx.fillStyle = PAL.J;
+    ctx.fillRect(cx - 8, eyeY + 21, 16, 3);
+  }
+
+  function drawRoom(a, speed) {
+    // Ceiling height: popcorn above, tall walls running DOWN, floor far below
+    drawPopcornCeiling();
+
+    // Wall band from under ceiling to floor horizon
+    ctx.fillStyle = PAL["8"];
+    ctx.fillRect(0, CEIL_H, W, HORIZON - CEIL_H);
+    // Soft sun wash as hard bands (no alpha)
+    ctx.fillStyle = PAL["9"];
+    ctx.fillRect(0, CEIL_H, W, 6);
+    ctx.fillStyle = PAL["7"];
+    ctx.fillRect(0, HORIZON - 10, W, 10);
+
+    // Baseboard just above distant floor
+    ctx.fillStyle = PAL["2"];
+    ctx.fillRect(0, HORIZON - 4, W, 4);
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(0, HORIZON - 1, W, 1);
+
+    // Spinning room props — tiny and BELOW eye (TV/lamp tops well under blade plane)
+    const spin = (th, radius, yBase, draw) => {
+      const x = (W / 2 + Math.cos(th) * radius) | 0;
+      const y = yBase | 0;
+      draw(x, y);
+    };
+
+    // Window just under ceiling lip
+    spin(a * 0.85, 168, CEIL_H + 4, (x, y) => {
+      blitSprite(ctx, assets["sprites/world/wall_window.txt"], x - 40, y);
+    });
+    // Picture on wall — still below eye
+    spin(a * 0.85 + 2.4, 148, EYE_Y + 36, (x, y) => {
+      blitSprite(ctx, assets["sprites/world/picture.txt"], x - 14, y);
+    });
+    // Lamp — shade top far below eye, near distant floor
+    spin(a * 1.05 + 1.1, 118, HORIZON - 36, (x, y) => {
+      // Draw lamp smaller by clipping to a short stub
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(x - 6, y, 12, 20);
+      ctx.fillStyle = PAL["6"];
+      ctx.fillRect(x - 5, y + 1, 10, 8);
+      ctx.fillStyle = PAL["2"];
+      ctx.fillRect(x - 1, y + 9, 2, 11);
+    });
+    // TV top well below eye — tiny near floor
+    spin(a * 0.9 + 0.6, 132, HORIZON - 22, (x, y) => {
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(x - 14, y, 28, 12);
+      ctx.fillStyle = PAL["2"];
+      ctx.fillRect(x - 12, y + 1, 24, 8);
+      ctx.fillStyle = PAL.P;
+      ctx.fillRect(x - 10, y + 2, 20, 5);
+    });
+    // Side table — tiny
+    spin(a * 1.1 + 3.5, 100, HORIZON - 16, (x, y) => {
+      ctx.fillStyle = PAL["3"];
+      ctx.fillRect(x - 7, y, 14, 6);
+      ctx.fillStyle = PAL["2"];
+      ctx.fillRect(x - 5, y + 6, 2, 5);
+      ctx.fillRect(x + 3, y + 6, 2, 5);
+    });
+
     if (speed > 3.2) {
       ctx.fillStyle = PAL["7"];
-      for (let i = 0; i < 4; i++) {
-        const y = 6 + ((a * 31 + i * 13) % 52);
-        ctx.fillRect(0, y, 12 + (i % 3) * 8, 1);
+      for (let i = 0; i < 5; i++) {
+        const y = CEIL_H + 4 + (((a * 40 + i * 17) | 0) % (HORIZON - CEIL_H - 20));
+        ctx.fillRect(0, y, 8 + (i % 3) * 6, 1);
       }
     }
   }
 
   /**
-   * Perfectly perpendicular: pure edge-on walnut band on the eye line.
-   * No top/bottom face, no tilt, no trapezoid — thickness only.
+   * Pitched ceiling-fan blade (~14°): slanted parallelogram edge + face sliver.
+   * shearSign flips left vs right so pitch reads correctly as blades pass.
    */
-  function drawEdgeBand(x0, x1, y, thick, opts = {}) {
-    const { shadow = false, smear = false, brass = null } = opts;
+  function drawPitchedBlade(x0, x1, y, shearSign, opts = {}) {
+    const { shadow = false, smear = false, brass = null, faceH = 8, edgeH = 3 } = opts;
     const left = Math.min(x0, x1) | 0;
     const right = Math.max(x0, x1) | 0;
     const w = right - left;
     if (w < 2) return;
     const yy = y | 0;
+    // Shear flips left vs right so pitch tilts the opposite way on each side
+    const pitch = BLADE_PITCH * (shearSign >= 0 ? 1 : -1);
+
     if (shadow) {
-      ctx.fillStyle = PAL["1"];
-      ctx.fillRect(left, yy + 2, w, thick);
+      for (let x = left; x < right; x++) {
+        const t = (x - left) / Math.max(1, w - 1);
+        const yOff = Math.round(t * pitch) + 2;
+        ctx.fillStyle = PAL["1"];
+        ctx.fillRect(x, yy + yOff, 1, edgeH + faceH + 1);
+      }
       return;
     }
-    // outline
-    ctx.fillStyle = PAL["1"];
-    ctx.fillRect(left, yy - 1, w, thick + 2);
-    // solid walnut edge (no light top face)
-    ctx.fillStyle = PAL["1"];
-    ctx.fillRect(left, yy, w, thick);
-    ctx.fillStyle = PAL["2"];
-    ctx.fillRect(left, yy + 1, w, Math.max(1, thick - 2));
-    // sparse edge grain
-    ctx.fillStyle = PAL["1"];
-    for (let x = left + 8; x < right - 4; x += 11) {
-      ctx.fillRect(x, yy, 1, thick);
-    }
-    if (smear) {
-      ctx.fillStyle = PAL["8"];
-      for (let x = left + 10; x < right - 6; x += 7) {
-        ctx.fillRect(x, yy, 2, 1);
-        ctx.fillRect(x + 2, yy + thick - 1, 2, 1);
+
+    for (let x = left; x < right; x++) {
+      const t = (x - left) / Math.max(1, w - 1);
+      const yOff = Math.round(t * pitch);
+      // Dark leading edge (bottom of pitch)
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(x, yy + yOff + faceH, 1, edgeH + 1);
+      ctx.fillStyle = PAL["2"];
+      ctx.fillRect(x, yy + yOff + faceH, 1, edgeH);
+      // Pitched upper face — lighter wood parallelogram (the angled top)
+      ctx.fillStyle = PAL["6"];
+      ctx.fillRect(x, yy + yOff, 1, faceH);
+      ctx.fillStyle = PAL["5"];
+      ctx.fillRect(x, yy + yOff + 1, 1, Math.max(1, faceH - 2));
+      ctx.fillStyle = PAL["4"];
+      ctx.fillRect(x, yy + yOff + faceH - 2, 1, 2);
+      // Bright diagonal top lip so the slant reads clearly
+      ctx.fillStyle = PAL["9"];
+      ctx.fillRect(x, yy + yOff, 1, 1);
+      // Outline
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(x, yy + yOff - 1, 1, 1);
+      ctx.fillRect(x, yy + yOff + faceH + edgeH, 1, 1);
+      if (((x - left) % 10) === 0) {
+        ctx.fillStyle = PAL["3"];
+        ctx.fillRect(x, yy + yOff + 2, 1, faceH - 3);
+      }
+      if (smear && ((x - left) % 4) === 0) {
+        ctx.fillStyle = PAL["8"];
+        ctx.fillRect(x + 1, yy + yOff, 2, 1);
+        ctx.fillRect(x + 3, yy + yOff + faceH + edgeH - 1, 2, 1);
       }
     }
+
     if (brass != null) {
-      const bx = (brass | 0) - 7;
+      const t0 = ((brass | 0) - left) / Math.max(1, w - 1);
+      const by = yy + Math.round(t0 * pitch) - 2;
+      const bx = (brass | 0) - 6;
       ctx.fillStyle = PAL["1"];
-      ctx.fillRect(bx, yy - 3, 14, thick + 6);
+      ctx.fillRect(bx, by, 13, edgeH + faceH + 6);
       ctx.fillStyle = PAL.H;
-      ctx.fillRect(bx + 1, yy - 2, 12, thick + 4);
+      ctx.fillRect(bx + 1, by + 1, 11, edgeH + faceH + 4);
       ctx.fillStyle = PAL.I;
-      ctx.fillRect(bx + 2, yy - 1, 10, thick + 2);
+      ctx.fillRect(bx + 2, by + 2, 9, edgeH + faceH + 2);
       ctx.fillStyle = PAL.J;
-      ctx.fillRect(bx + 4, yy + ((thick / 2) | 0) - 1, 6, 3);
+      ctx.fillRect(bx + 4, by + 3 + ((edgeH / 2) | 0), 5, 3);
     }
   }
 
   function drawFan() {
-    // Camera EXACTLY in the plane of rotation. All blades = flat horizontal edge bands.
     const cx = W / 2;
-    const eyeY = 108; // same as floor horizon — perfect eye line
-    const thick = 8;
+    const eyeY = EYE_Y;
     const smear = omega > 3.8;
+    const hubPad = 34;
 
     const others = [];
     for (let b = 1; b < 4; b++) {
       const th = angle + Math.PI / 2 + (b * Math.PI) / 2;
-      others.push({ side: Math.cos(th), depth: Math.sin(th) });
+      others.push({ side: Math.cos(th), depth: Math.sin(th), th });
     }
     others.sort((a, b) => a.depth - b.depth);
 
-    // Player blade: pure edge band under the hands, on the eye line, into the hub.
-    // Slip creeps hands outward along the edge toward the tip (no trapezoid).
+    // Player blade under hands — pitched, left half shear opposite of right half
     const slip = Math.max(0, gripPos - 0.22);
     const handL = 36 - Math.floor(slip * 40);
     const handR = W - 36 + Math.floor(slip * 40);
-    const hubPad = 36;
-    drawEdgeBand(handL, cx - hubPad, eyeY, thick + 1, {
-      shadow: true,
-    });
-    drawEdgeBand(cx + hubPad, handR, eyeY, thick + 1, {
-      shadow: true,
-    });
-    drawEdgeBand(handL, cx - hubPad, eyeY, thick + 1, {
+
+    drawPitchedBlade(handL, cx - hubPad, eyeY, -1, { shadow: true });
+    drawPitchedBlade(cx + hubPad, handR, eyeY, 1, { shadow: true });
+    drawPitchedBlade(handL, cx - hubPad, eyeY, -1, {
       brass: cx - hubPad,
+      faceH: 9,
+      edgeH: 3,
     });
-    drawEdgeBand(cx + hubPad, handR, eyeY, thick + 1, {
+    drawPitchedBlade(cx + hubPad, handR, eyeY, 1, {
       brass: cx + hubPad,
+      faceH: 9,
+      edgeH: 3,
     });
 
-    // Other blades: same eyeY, flat horizontal only — length grows/shrinks with |side|
     function drawOther(o, shadow) {
-      if (o.depth > 0.9) return; // behind / under you
+      if (o.depth > 0.92) return;
       const absSide = Math.abs(o.side);
-      // Far blade: short stub on the SAME horizontal line beyond hub
-      if (o.depth < -0.5 && absSide < 0.45) {
-        const tip = 16 + absSide * 20;
-        drawEdgeBand(cx - tip, cx + tip, eyeY, thick - 1, { shadow, smear: false });
+      const shear = o.side >= 0 ? 1 : -1;
+      if (o.depth < -0.55 && absSide < 0.45) {
+        const tip = 14 + absSide * 18;
+        drawPitchedBlade(cx - tip, cx + tip, eyeY, shear, {
+          shadow,
+          faceH: 4,
+          edgeH: 2,
+        });
         return;
       }
-      if (absSide < 0.12) return;
+      if (absSide < 0.1) return;
       const dirX = o.side >= 0 ? 1 : -1;
-      const length = 40 + absSide * 140; // foreshorten with distance from sideways
+      const length = 36 + absSide * 145;
       const x0 = cx + dirX * hubPad;
       const x1 = x0 + dirX * length;
-      drawEdgeBand(x0, x1, eyeY, thick, {
+      // Deliberate pixel smear: hard offsets, not blur
+      if (!shadow && smear) {
+        drawPitchedBlade(x0 + dirX * 3, x1 + dirX * 3, eyeY, shear, {
+          shadow: true,
+          faceH: 5,
+          edgeH: 2,
+        });
+        drawPitchedBlade(x0 + dirX * 6, x1 + dirX * 6, eyeY, shear, {
+          shadow: true,
+          faceH: 4,
+          edgeH: 2,
+        });
+      }
+      drawPitchedBlade(x0, x1, eyeY, shear, {
         shadow,
         smear: !shadow && smear,
         brass: shadow ? null : x0,
+        faceH: 6,
+        edgeH: 3,
       });
     }
 
@@ -505,8 +642,10 @@ export function createGame(displayCanvas, onGameOver) {
       if (o.depth > 0.05) continue;
       drawOther(o, false);
     }
-    // Hub centered on the eye line
-    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, eyeY - 30);
+
+    drawDownrodAndMotor(cx, eyeY);
+    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, eyeY - 22);
+
     for (const o of others) {
       if (o.depth <= 0.05) continue;
       drawOther(o, false);
@@ -563,6 +702,28 @@ export function createGame(displayCanvas, onGameOver) {
     }
   }
 
+  /** Fully opaque hand — solid silhouette first, then sprite detail on top */
+  function fillSolidHand(ox, oy, mirror) {
+    const skin = resolveSkinCols();
+    const top = OUTFITS.tops.find((t) => t.id === save.outfit.top) || OUTFITS.tops[0];
+    const sleeve = SLEEVE_MAPS[top.sleeveKey] || SLEEVE_MAPS.tee;
+    const sleeveMid = PAL[sleeve.S || "S"] || PAL.N;
+    const sleeveDark = PAL[sleeve.U || "U"] || PAL["2"];
+    // Opaque silhouette covering sleeve, palm, and finger zone (blocks blade behind)
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(ox + 12, oy, 60, 56);
+    ctx.fillStyle = sleeveDark;
+    ctx.fillRect(ox + 13, oy + 1, 58, 16);
+    ctx.fillStyle = sleeveMid;
+    ctx.fillRect(ox + 15, oy + 3, 54, 12);
+    ctx.fillStyle = skin.dark;
+    ctx.fillRect(ox + 13, oy + 16, 58, 38);
+    ctx.fillStyle = skin.mid;
+    ctx.fillRect(ox + 15, oy + 18, 54, 34);
+    ctx.fillStyle = skin.light;
+    ctx.fillRect(ox + (mirror ? 16 : 50), oy + 20, 12, 22);
+  }
+
   function drawHands(t) {
     const remaps = handRemaps();
     const skin = resolveSkinCols();
@@ -571,7 +732,6 @@ export function createGame(displayCanvas, onGameOver) {
     const slipping = strength + 0.02 < need;
     const n = fingersDown();
 
-    // Open palms as base; held keys curl individual fingers over the edge
     const basePhase = fallAnim || n === 0 ? "letgo" : slipping || strength < 0.35 ? "strain" : "letgo";
 
     const slip = Math.max(0, gripPos - 0.22);
@@ -579,21 +739,28 @@ export function createGame(displayCanvas, onGameOver) {
     const shakeX = slipping ? Math.round(Math.sin(t * 0.06) * 2) : 0;
     const leftX = -2 + shakeX - creep;
     const rightX = 302 - shakeX + creep;
-    const handY = 88;
+    const handY = EYE_Y - 18;
+
+    ctx.globalAlpha = 1;
+    fillSolidHand(leftX, handY, false);
+    fillSolidHand(rightX, handY, true);
 
     const left = assets[`sprites/hands/left_${basePhase}.txt`] || assets["sprites/hands/left_letgo.txt"];
     const right = assets[`sprites/hands/right_${basePhase}.txt`] || assets["sprites/hands/right_letgo.txt"];
-    blitSprite(ctx, left, leftX, handY, { remaps });
-    blitSprite(ctx, right, rightX, handY, { remaps });
+    blitSprite(ctx, left, leftX, handY, { remaps, alpha: 1 });
+    blitSprite(ctx, right, rightX, handY, { remaps, alpha: 1 });
 
-    // Per-finger curls over the open palm (pinky→index left, index→pinky right)
-    // Slots sit over the palm knuckles so curls wrap the eye-line edge (~y 108)
     const leftSlots = [18, 30, 42, 54];
     const rightSlots = [18, 30, 42, 54];
-    const curlY = handY + 18;
+    const curlY = handY + 16;
     for (let i = 0; i < 4; i++) {
       drawFingerCurl(leftX + leftSlots[i], curlY, fingers[LEFT_KEYS[i]], skin, false);
       drawFingerCurl(rightX + rightSlots[i], curlY, fingers[RIGHT_KEYS[i]], skin, true);
+    }
+    // Seal any remaining transparent sprite holes with opaque skin patches
+    ctx.fillStyle = skin.mid;
+    for (const ox of [leftX, rightX]) {
+      ctx.fillRect(ox + 16, handY + 28, 48, 8);
     }
   }
 
@@ -785,19 +952,24 @@ export function createGame(displayCanvas, onGameOver) {
 
   function present() {
     dctx.imageSmoothingEnabled = false;
+    dctx.setTransform(1, 0, 0, 1, 0, 0);
     dctx.clearRect(0, 0, displayCanvas.width, displayCanvas.height);
+    // Integer nearest-neighbor upscale only
     dctx.drawImage(buffer, 0, 0, W, H, 0, 0, W * scale, H * scale);
   }
 
   function render(ts) {
-    const sx = (Math.random() - 0.5) * shake * 2;
-    const sy = (Math.random() - 0.5) * shake * 2;
+    // Integer-pixel camera shake only — no sub-pixel smear
+    const sx = Math.round((Math.random() - 0.5) * shake * 2);
+    const sy = Math.round((Math.random() - 0.5) * shake * 2);
     ctx.setTransform(1, 0, 0, 1, sx, sy);
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 1;
     ctx.fillStyle = PAL["7"];
     ctx.fillRect(-4, -4, W + 8, H + 8);
 
     if (fallAnim !== null) {
-      drawCeiling(angle * 3, 8);
+      drawRoom(angle * 3, 8);
       drawMode7Floor(angle * 3, 8);
       drawParticles();
       drawFont(ctx, "FALLING", W / 2 - 30, H / 2, C.danger, 1);
@@ -807,7 +979,7 @@ export function createGame(displayCanvas, onGameOver) {
       return;
     }
 
-    drawCeiling(angle, omega);
+    drawRoom(angle, omega);
     drawMode7Floor(angle, omega);
     drawFan();
     drawParticles();

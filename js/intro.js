@@ -58,7 +58,7 @@ export async function runIntro(onDone) {
   const buffer = document.createElement("canvas");
   buffer.width = W;
   buffer.height = H;
-  const bctx = buffer.getContext("2d");
+  const bctx = buffer.getContext("2d", { alpha: false });
   bctx.imageSmoothingEnabled = false;
   let i = 0;
 
@@ -78,7 +78,7 @@ export async function runIntro(onDone) {
       return;
     }
     const scale = layout();
-    const dctx = display.getContext("2d");
+    const dctx = display.getContext("2d", { alpha: false });
     dctx.imageSmoothingEnabled = false;
     bctx.fillStyle = PAL["7"];
     bctx.fillRect(0, 0, W, H);
