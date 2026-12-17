@@ -496,22 +496,34 @@ export function createGame(displayCanvas, onGameOver) {
 
   /**
    * Pitched ceiling-fan blade (~14°): slanted parallelogram edge + face sliver.
-   * shearSign flips left vs right so pitch reads correctly as blades pass.
+   * yOfs(x) — absolute vertical offset so multi-segment blades stay continuous.
+   * shearSign flips for left- vs right-pointing other blades.
    */
   function drawPitchedBlade(x0, x1, y, shearSign, opts = {}) {
-    const { shadow = false, smear = false, brass = null, faceH = 8, edgeH = 3 } = opts;
+    const {
+      shadow = false,
+      smear = false,
+      brass = null,
+      faceH = 8,
+      edgeH = 3,
+      // Absolute span for continuous pitch (player blade across hub gap)
+      spanLeft = null,
+      spanRight = null,
+    } = opts;
     const left = Math.min(x0, x1) | 0;
     const right = Math.max(x0, x1) | 0;
-    const w = right - left;
-    if (w < 2) return;
+    if (right - left < 2) return;
     const yy = y | 0;
-    // Shear flips left vs right so pitch tilts the opposite way on each side
+    const sL = spanLeft != null ? spanLeft : left;
+    const sR = spanRight != null ? spanRight : right;
+    const span = Math.max(1, sR - sL);
     const pitch = BLADE_PITCH * (shearSign >= 0 ? 1 : -1);
+
+    const yOffAt = (x) => Math.round(((x - sL) / span) * pitch);
 
     if (shadow) {
       for (let x = left; x < right; x++) {
-        const t = (x - left) / Math.max(1, w - 1);
-        const yOff = Math.round(t * pitch) + 2;
+        const yOff = yOffAt(x) + 2;
         ctx.fillStyle = PAL["1"];
         ctx.fillRect(x, yy + yOff, 1, edgeH + faceH + 1);
       }
@@ -519,24 +531,22 @@ export function createGame(displayCanvas, onGameOver) {
     }
 
     for (let x = left; x < right; x++) {
-      const t = (x - left) / Math.max(1, w - 1);
-      const yOff = Math.round(t * pitch);
+      const yOff = yOffAt(x);
       // Dark leading edge (bottom of pitch)
       ctx.fillStyle = PAL["1"];
       ctx.fillRect(x, yy + yOff + faceH, 1, edgeH + 1);
       ctx.fillStyle = PAL["2"];
       ctx.fillRect(x, yy + yOff + faceH, 1, edgeH);
-      // Pitched upper face — lighter wood parallelogram (the angled top)
+      // Pitched upper face — lighter wood parallelogram
       ctx.fillStyle = PAL["6"];
       ctx.fillRect(x, yy + yOff, 1, faceH);
       ctx.fillStyle = PAL["5"];
       ctx.fillRect(x, yy + yOff + 1, 1, Math.max(1, faceH - 2));
       ctx.fillStyle = PAL["4"];
       ctx.fillRect(x, yy + yOff + faceH - 2, 1, 2);
-      // Bright diagonal top lip so the slant reads clearly
+      // Bright diagonal top lip
       ctx.fillStyle = PAL["9"];
       ctx.fillRect(x, yy + yOff, 1, 1);
-      // Outline
       ctx.fillStyle = PAL["1"];
       ctx.fillRect(x, yy + yOff - 1, 1, 1);
       ctx.fillRect(x, yy + yOff + faceH + edgeH, 1, 1);
@@ -552,8 +562,7 @@ export function createGame(displayCanvas, onGameOver) {
     }
 
     if (brass != null) {
-      const t0 = ((brass | 0) - left) / Math.max(1, w - 1);
-      const by = yy + Math.round(t0 * pitch) - 2;
+      const by = yy + yOffAt(brass | 0) - 2;
       const bx = (brass | 0) - 6;
       ctx.fillStyle = PAL["1"];
       ctx.fillRect(bx, by, 13, edgeH + faceH + 6);
@@ -579,22 +588,21 @@ export function createGame(displayCanvas, onGameOver) {
     }
     others.sort((a, b) => a.depth - b.depth);
 
-    // Player blade under hands — pitched, left half shear opposite of right half
+    // Player blade under hands — ONE continuous pitch across both halves
     const slip = Math.max(0, gripPos - 0.22);
     const handL = 36 - Math.floor(slip * 40);
     const handR = W - 36 + Math.floor(slip * 40);
+    const playerOpts = { spanLeft: handL, spanRight: handR, faceH: 9, edgeH: 3 };
 
-    drawPitchedBlade(handL, cx - hubPad, eyeY, -1, { shadow: true });
-    drawPitchedBlade(cx + hubPad, handR, eyeY, 1, { shadow: true });
-    drawPitchedBlade(handL, cx - hubPad, eyeY, -1, {
+    drawPitchedBlade(handL, cx - hubPad, eyeY, 1, { ...playerOpts, shadow: true });
+    drawPitchedBlade(cx + hubPad, handR, eyeY, 1, { ...playerOpts, shadow: true });
+    drawPitchedBlade(handL, cx - hubPad, eyeY, 1, {
+      ...playerOpts,
       brass: cx - hubPad,
-      faceH: 9,
-      edgeH: 3,
     });
     drawPitchedBlade(cx + hubPad, handR, eyeY, 1, {
+      ...playerOpts,
       brass: cx + hubPad,
-      faceH: 9,
-      edgeH: 3,
     });
 
     function drawOther(o, shadow) {
