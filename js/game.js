@@ -44,6 +44,24 @@ export function createGame(displayCanvas, onGameOver) {
 
   let angle = 0;
   let omega = 0.45;
+  let __freeze = false;
+  if (typeof window !== "undefined") {
+    Object.defineProperty(window, "__fanFreeze", {
+      get: () => __freeze,
+      set: (v) => { __freeze = !!v; },
+      configurable: true,
+    });
+    Object.defineProperty(window, "__fanAngle", {
+      get: () => angle,
+      set: (v) => { angle = +v; },
+      configurable: true,
+    });
+    Object.defineProperty(window, "__fanOmega", {
+      get: () => omega,
+      set: (v) => { omega = +v; },
+      configurable: true,
+    });
+  }
   let grip = 1;
   let gripPos = 0.38;
   let holding = false;
@@ -249,7 +267,8 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function drawMode7Floor(a, speed) {
-    const horizon = 70;
+    // Floor starts just below eye-level hub plane (in-plane FPV, not top-down)
+    const horizon = 102;
     const bottom = H - 52;
     const cos = Math.cos(a);
     const sin = Math.sin(a);
@@ -290,38 +309,37 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function drawCeiling(a, speed) {
+    // Ceiling band above the eye-level blade plane
+    const ceilH = 102;
     ctx.fillStyle = PAL["8"];
-    ctx.fillRect(0, 0, W, 78);
+    ctx.fillRect(0, 0, W, ceilH);
     ctx.fillStyle = PAL["9"];
-    ctx.fillRect(0, 0, W, 16);
-    // warm sunbeam (flat band + dust)
+    ctx.fillRect(0, 0, W, 14);
     const beamX = 48 + ((Math.cos(a * 0.6) * 50) | 0);
     ctx.fillStyle = PAL["9"];
-    ctx.fillRect(beamX, 0, 22, 72);
+    ctx.fillRect(beamX, 0, 22, ceilH - 8);
     ctx.fillStyle = PAL["7"];
-    ctx.fillRect(beamX + 22, 0, 8, 72);
+    ctx.fillRect(beamX + 22, 0, 8, ceilH - 8);
     blitSprite(ctx, assets["sprites/world/skylight.txt"], beamX - 10, 8);
-    // window + picture + lamp sweeping (uneven spacing)
     {
       const th = a * 0.85;
       const x = (W / 2 + Math.cos(th) * 150 - 40) | 0;
-      const y = (18 + Math.sin(th) * 12) | 0;
+      const y = (20 + Math.sin(th) * 14) | 0;
       blitSprite(ctx, assets["sprites/world/wall_window.txt"], x, y);
     }
     {
       const th = a * 0.85 + 2.4;
       const x = (W / 2 + Math.cos(th) * 130 - 20) | 0;
-      const y = (24 + Math.sin(th) * 10) | 0;
+      const y = (28 + Math.sin(th) * 12) | 0;
       blitSprite(ctx, assets["sprites/world/picture.txt"], x, y);
     }
     {
       const th = a * 1.05 + 1.1;
       const x = (W / 2 + Math.cos(th) * 95 - 14) | 0;
-      const y = (28 + Math.sin(th) * 9) | 0;
+      const y = (34 + Math.sin(th) * 10) | 0;
       blitSprite(ctx, assets["sprites/world/lamp.txt"], x, y);
     }
     if (speed > 3.2) {
-      // hand-drawn speed ticks, not blur
       ctx.fillStyle = PAL["7"];
       for (let i = 0; i < 4; i++) {
         const y = 6 + ((a * 31 + i * 13) % 52);
@@ -330,115 +348,118 @@ export function createGame(displayCanvas, onGameOver) {
     }
   }
 
-  // Fast solid walnut paddle via rotated rects — always reads wide on screen.
-  function drawWalnutPaddle(cx, cy, th, length, width, opts = {}) {
+  /** Edge-on walnut blade: horizontal eye-level slab (thickness), not paddle top. */
+  function drawEdgeSlab(x0, y0, dirX, length, thick, opts = {}) {
     const { shadow = false, smear = false } = opts;
-    ctx.save();
-    ctx.translate(cx + (shadow ? 2 : 0), cy + (shadow ? 3 : 0));
-    ctx.rotate(th);
-    const y0 = -width / 2;
+    const steps = Math.max(10, length | 0);
+    if (!shadow) {
+      // chunky brass bracket where edge meets hub
+      const bx = dirX > 0 ? x0 - 4 : x0 - 16;
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(bx, y0 - 4, 16, thick + 8);
+      ctx.fillStyle = PAL.H;
+      ctx.fillRect(bx + 1, y0 - 3, 14, thick + 6);
+      ctx.fillStyle = PAL.I;
+      ctx.fillRect(bx + 2, y0 - 2, 12, thick + 4);
+      ctx.fillStyle = PAL.J;
+      ctx.fillRect(bx + 4, y0, 8, thick);
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(bx + 6, y0 + ((thick / 2) | 0) - 1, 3, 3);
+    }
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      const x = (x0 + dirX * i) | 0;
+      const y = y0 | 0;
+      if (x < -2 || x >= W + 2) continue;
+      const tw = Math.max(5, (thick * (1 - t * 0.18)) | 0);
+      if (shadow) {
+        ctx.fillStyle = PAL["1"];
+        ctx.fillRect(x, y + 2, 1, tw);
+        continue;
+      }
+      if (smear && t > 0.62 && i % 3 === 0) continue;
+      // Dark walnut EDGE only (no light top-face strip — that reads as looking down)
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(x, y - 1, 1, tw + 2);
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(x, y, 1, tw);
+      ctx.fillStyle = PAL["2"];
+      ctx.fillRect(x, y + 1, 1, Math.max(1, tw - 2));
+      if (smear && t > 0.8 && i % 2 === 0) {
+        ctx.fillStyle = PAL["2"];
+        ctx.fillRect(x + dirX * 2, y, 2, tw);
+      }
+    }
+  }
+
+  function drawFarTipBehindHub(cx, cy, shadow) {
+    // Peek of far blade tucked behind hub — short, no upward spoke
+    const w = 18;
+    const h = 6;
+    const x = (cx - w / 2) | 0;
+    const y = (cy - 8) | 0;
     if (shadow) {
       ctx.fillStyle = PAL["1"];
-      ctx.fillRect(4, y0 + 2, length - 4, width - 2);
-      ctx.restore();
+      ctx.fillRect(x, y + 1, w, h);
       return;
     }
-    // dark outline
     ctx.fillStyle = PAL["1"];
-    ctx.fillRect(0, y0, length, width);
-    // walnut body (lighter band + dark shade)
-    ctx.fillStyle = PAL["3"];
-    ctx.fillRect(2, y0 + 2, length - 4, Math.max(4, (width / 3) | 0));
+    ctx.fillRect(x, y - 1, w, h + 2);
     ctx.fillStyle = PAL["2"];
-    ctx.fillRect(2, y0 + 2 + ((width / 3) | 0), length - 4, Math.max(4, (width / 3) | 0));
-    ctx.fillStyle = PAL["1"];
-    ctx.fillRect(2, y0 + 2 + (((width * 2) / 3) | 0), length - 4, Math.max(4, (width / 3) | 0) - 2);
-    // sparse wood grain (not wall-panel stripes)
-    ctx.fillStyle = PAL["1"];
-    for (let x = 28; x < length - 10; x += 22) {
-      ctx.fillRect(x, y0 + 6, 1, Math.max(6, width - 14));
-    }
-    if (smear) {
-      // hand-drawn streak frames — cut notches but keep paddle silhouette
-      ctx.fillStyle = PAL["8"];
-      for (let x = 24; x < length - 10; x += 7) {
-        ctx.fillRect(x, y0 + 3, 3, 3);
-        ctx.fillRect(x + 2, y0 + width - 7, 4, 2);
-      }
-      ctx.fillStyle = PAL["2"];
-      ctx.fillRect(length - 18, y0 + 6, 14, width - 12);
-      ctx.fillStyle = PAL["1"];
-      for (let i = 0; i < 4; i++) {
-        ctx.fillRect(length - 8 + i * 3, y0 + 8 + (i % 2) * 4, 2, width - 16);
-      }
-    }
-    // brass bracket at hub
-    const bw = Math.min(18, width - 4);
-    ctx.fillStyle = PAL["1"];
-    ctx.fillRect(0, y0 + 2, 16, width - 4);
-    ctx.fillStyle = PAL.H;
-    ctx.fillRect(1, y0 + 3, 14, width - 6);
-    ctx.fillStyle = PAL.I;
-    ctx.fillRect(3, y0 + 5, 10, width - 10);
-    ctx.fillStyle = PAL.J;
-    ctx.fillRect(5, y0 + width / 2 - 3, 6, 6);
-    ctx.fillStyle = PAL["1"];
-    ctx.fillRect(7, y0 + width / 2 - 1, 2, 2);
-    ctx.restore();
-  }
-
-  function bladeDims(depth) {
-    // away = beyond hub (up); toward = near your blade (flash at edges)
-    if (depth < -0.4) return { length: 100, width: 44 };
-    if (depth > 0.85) return { length: 80, width: 48 };
-    // side paddles — wide, sweep most of the screen half-width
-    return { length: 180, width: 72 };
-  }
-
-  function drawOtherBlade(cx, cy, th, depth, speed) {
-    const d = bladeDims(depth);
-    const smear = speed > 3.8 && depth > -0.4;
-    drawWalnutPaddle(cx, cy, th, d.length, d.width, { smear });
+    ctx.fillRect(x + 1, y, w - 2, h);
   }
 
   function drawFan() {
-    // Camera slightly behind/above your blade, looking toward hub:
-    // hub large near top-center; other 3 blades radiate at 90° steps.
+    // Eye in the plane of rotation: hub at eye level; left/right edge slabs sweep past.
     const cx = W / 2;
-    const cy = 40;
-    const speed = omega;
+    const cy = 98;
+    const smear = omega > 3.8;
+
     const others = [];
     for (let b = 1; b < 4; b++) {
-      // screen: 0=right, π/2=down, π=left, 3π/2=up(away)
       const th = angle + Math.PI / 2 + (b * Math.PI) / 2;
-      const depth = Math.sin(th);
-      others.push({ th, depth });
+      others.push({ side: Math.cos(th), depth: Math.sin(th) });
     }
     others.sort((a, b) => a.depth - b.depth);
 
-    // Your blade under hub (kept lower so hub stays visible at top)
     const tipLift = tipLiftSmooth;
-    blitSprite(ctx, assets["sprites/fan/blade.txt"], 92, 78 + tipLift * 0.3);
+    blitSprite(ctx, assets["sprites/fan/blade.txt"], 92, 100 + tipLift * 0.3);
 
-    // shadows under other blades
+    // Far tip first (behind hub)
     for (const o of others) {
-      const d = bladeDims(o.depth);
-      drawWalnutPaddle(cx, cy, o.th, d.length, d.width, { shadow: true });
+      if (o.depth < -0.55 && Math.abs(o.side) < 0.5) {
+        drawFarTipBehindHub(cx, cy, true);
+        drawFarTipBehindHub(cx, cy, false);
+        break;
+      }
     }
 
-    // back / away blades first
-    for (const o of others) {
-      if (o.depth > 0.2) continue;
-      drawOtherBlade(cx, cy, o.th, o.depth, speed);
+    function drawSide(o, shadow) {
+      if (o.depth > 0.88) return;
+      // Far hemisphere with little lateral extent = tip only (already drawn)
+      if (o.depth < -0.55 && Math.abs(o.side) < 0.5) return;
+      const absSide = Math.abs(o.side);
+      if (absSide < 0.15) return;
+      const dirX = o.side >= 0 ? 1 : -1;
+      const length = 55 + absSide * 125;
+      // Thin edge-on slab (blade thickness), high-contrast walnut
+      const thick = 6 + absSide * 3 + Math.max(0, o.depth) * 1;
+      const y = (cy - 1 + Math.max(0, o.depth) * 5) | 0;
+      drawEdgeSlab(cx + dirX * 10, y, dirX, length, thick, {
+        shadow,
+        smear: !shadow && smear,
+      });
     }
 
-    // hub large at top-center
-    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, cy - 32);
-
-    // front blades sweeping over the room
+    for (const o of others) drawSide(o, true);
     for (const o of others) {
-      if (o.depth <= 0.2) continue;
-      drawOtherBlade(cx, cy, o.th, o.depth, speed);
+      if (o.depth > 0.05) continue;
+      drawSide(o, false);
+    }
+    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, cy - 30);
+    for (const o of others) {
+      if (o.depth <= 0.05) continue;
+      drawSide(o, false);
     }
   }
 
@@ -506,6 +527,10 @@ export function createGame(displayCanvas, onGameOver) {
   }
 
   function update(dt) {
+    if (__freeze) {
+      updateParticles(dt);
+      return;
+    }
     if (fallAnim !== null) {
       fallAnim += dt;
       angle += 10 * dt;
