@@ -48,7 +48,7 @@ export async function runIntro(onDone) {
       char: false,
     },
     {
-      caption: `NOW THE LIVING ROOM SPINS. HOLD ON.`,
+      caption: `NOW THE ROOM SPINS. ASDF JKL; HOLD EACH FINGER.`,
       i: 3,
       char: false,
     },

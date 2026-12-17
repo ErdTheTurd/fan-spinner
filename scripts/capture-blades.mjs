@@ -10,6 +10,14 @@ const save = {
   bestScore: 500,
   unlocks: ["tee-rust","shorts-teal","none","bare","windbreaker","jersey","overalls-top","jeans","skirt-plaid","backwards-cap","scrunchie","sneakers","work"],
 };
+const ALL_FINGERS = {
+  KeyA: true, KeyS: true, KeyD: true, KeyF: true,
+  KeyJ: true, KeyK: true, KeyL: true, Semicolon: true,
+};
+const PARTIAL_FINGERS = {
+  KeyA: true, KeyS: false, KeyD: true, KeyF: false,
+  KeyJ: true, KeyK: false, KeyL: false, Semicolon: false,
+};
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 960, height: 700 } });
 await context.route("**/*", async (route) => {
@@ -28,32 +36,40 @@ await page.waitForSelector("#screen-menu:not([hidden])");
 console.log("freeze", await page.evaluate(async () => (await (await fetch("/js/game.js?cb="+Date.now())).text()).includes("__fanFreeze")));
 await page.click("#btn-menu-play");
 await page.waitForSelector("#screen-game:not([hidden])");
-await page.waitForTimeout(500);
-const canvas = page.locator("#game-canvas");
-await canvas.dispatchEvent("pointerdown");
-await page.keyboard.down("Space");
-await page.waitForTimeout(300);
+await page.waitForTimeout(400);
 
-async function pose(a, o) {
-  await page.evaluate(([ang, om]) => {
+async function pose(a, o, gripPos, fingerMap) {
+  await page.evaluate(([ang, om, gp, fm]) => {
     window.__fanFreeze = true;
     window.__fanAngle = ang;
     window.__fanOmega = om;
-  }, [a, o]);
-  await page.waitForTimeout(200);
-  return page.evaluate(() => ({ a: window.__fanAngle, o: window.__fanOmega, f: window.__fanFreeze }));
+    window.__fanGripPos = gp;
+    window.__fanFingers = fm;
+  }, [a, o, gripPos, fingerMap]);
+  await page.waitForTimeout(250);
+  return page.evaluate(() => ({
+    a: window.__fanAngle,
+    o: window.__fanOmega,
+    g: window.__fanGripPos,
+    f: window.__fanFingers,
+  }));
 }
 
-console.log("slow", await pose(0, 0.4));
+console.log("slow", await pose(0, 0.4, 0.35, ALL_FINGERS));
 await page.screenshot({ path: `${OUT}/edge-slow.png` });
 
-console.log("mid", await pose(0.4, 1.6));
+console.log("mid", await pose(0.4, 1.6, 0.4, ALL_FINGERS));
 await page.screenshot({ path: `${OUT}/edge-mid.png` });
 
-console.log("high", await pose(0.85, 4.5));
+console.log("high", await pose(0.85, 4.5, 0.45, ALL_FINGERS));
 await page.screenshot({ path: `${OUT}/edge-high.png` });
+
+console.log("slip", await pose(0.55, 3.2, 0.78, PARTIAL_FINGERS));
+await page.screenshot({ path: `${OUT}/edge-slip.png` });
 
 copyFileSync(`${OUT}/edge-slow.png`, `${OUT}/fpv-slow-blades.png`);
 copyFileSync(`${OUT}/edge-mid.png`, `${OUT}/fpv-mid-blades.png`);
 copyFileSync(`${OUT}/edge-high.png`, `${OUT}/fpv-high-blades.png`);
+copyFileSync(`${OUT}/edge-slip.png`, `${OUT}/fpv-mid-slip.png`);
 await browser.close();
+console.log("done");

@@ -45,6 +45,43 @@ export function createGame(displayCanvas, onGameOver) {
   let angle = 0;
   let omega = 0.45;
   let __freeze = false;
+  let grip = 1;
+  let gripPos = 0.38;
+  let time = 0;
+  let rotations = 0;
+  let surgeTimer = 14;
+  let surgeWarn = 0;
+  let fallAnim = null;
+  let shake = 0;
+  let hint = "";
+  let handTimer = 0;
+  let particles = [];
+  let tipLiftSmooth = 0;
+  let gripBarSmooth = 1;
+  let slipMeterSmooth = 0;
+  let lastCreak = 0;
+  let fell = false;
+  let lastFingerCount = 0;
+
+  // Left: pinky→index  Right: index→pinky
+  const LEFT_KEYS = ["KeyA", "KeyS", "KeyD", "KeyF"];
+  const RIGHT_KEYS = ["KeyJ", "KeyK", "KeyL", "Semicolon"];
+  const FINGER_KEYS = [...LEFT_KEYS, ...RIGHT_KEYS];
+  const fingers = Object.fromEntries(FINGER_KEYS.map((k) => [k, false]));
+
+  function fingersDown() {
+    return FINGER_KEYS.reduce((n, k) => n + (fingers[k] ? 1 : 0), 0);
+  }
+
+  function gripStrength() {
+    return fingersDown() / 8;
+  }
+
+  function neededStrength() {
+    // Rises with fan speed — low speed needs a couple fingers, high needs most
+    return Math.max(0.12, Math.min(0.95, 0.1 + omega * 0.14));
+  }
+
   if (typeof window !== "undefined") {
     Object.defineProperty(window, "__fanFreeze", {
       get: () => __freeze,
@@ -61,25 +98,25 @@ export function createGame(displayCanvas, onGameOver) {
       set: (v) => { omega = +v; },
       configurable: true,
     });
+    Object.defineProperty(window, "__fanGripPos", {
+      get: () => gripPos,
+      set: (v) => {
+        gripPos = Math.max(0, Math.min(1.05, +v));
+        tipLiftSmooth = (gripPos - 0.3) * 20;
+        slipMeterSmooth = Math.max(0, Math.min(1, (gripPos - 0.2) / 0.8));
+      },
+      configurable: true,
+    });
+    Object.defineProperty(window, "__fanFingers", {
+      get: () => ({ ...fingers }),
+      set: (v) => {
+        for (const k of FINGER_KEYS) fingers[k] = !!(v && v[k]);
+        grip = gripStrength();
+        gripBarSmooth = grip;
+      },
+      configurable: true,
+    });
   }
-  let grip = 1;
-  let gripPos = 0.38;
-  let holding = false;
-  let wasHolding = false;
-  let time = 0;
-  let rotations = 0;
-  let surgeTimer = 14;
-  let surgeWarn = 0;
-  let fallAnim = null;
-  let shake = 0;
-  let hint = "";
-  let handPhase = "grip";
-  let handTimer = 0;
-  let particles = [];
-  let tipLiftSmooth = 0;
-  let gripBarSmooth = 1;
-  let lastCreak = 0;
-  let fell = false;
 
   async function loadAssets() {
     const paths = [
@@ -176,64 +213,76 @@ export function createGame(displayCanvas, onGameOver) {
     omega = 0.45;
     grip = 1;
     gripPos = 0.35;
-    holding = false;
-    wasHolding = false;
     time = 0;
     rotations = 0;
     surgeTimer = 14;
     surgeWarn = 0;
     fallAnim = null;
     shake = 0;
-    handPhase = "grip";
     handTimer = 0;
     particles = [];
     tipLiftSmooth = 0;
     gripBarSmooth = 1;
+    slipMeterSmooth = 0;
     lastCreak = 0;
     fell = false;
+    lastFingerCount = 0;
+    for (const k of FINGER_KEYS) fingers[k] = false;
     updateHint();
   }
 
   function updateHint() {
-    if (time < 2.5) hint = "HOLD TO GRIP";
-    else if (time < 5.5) hint = "RELEASE TO REST";
-    else if (time < 8.5) hint = "IN TOWARD HUB";
+    if (time < 3) hint = "ASDF JKL; EACH KEY A FINGER";
+    else if (time < 6) hint = "MORE SPEED NEEDS MORE FINGERS";
+    else if (time < 9) hint = "SLIP? GRIP HARDER. IN TOWARD HUB";
     else hint = "";
   }
 
+  function clearFingers() {
+    for (const k of FINGER_KEYS) fingers[k] = false;
+  }
+
   function shiftInward() {
-    if (grip < 0.05 || fallAnim) return;
-    gripPos = Math.max(0.2, gripPos - 0.055);
-    grip -= 0.05;
-    handPhase = "regrip";
-    handTimer = 0.25;
+    if (fallAnim) return;
+    if (fingersDown() < 1) return;
+    gripPos = Math.max(0.18, gripPos - 0.055);
+    handTimer = 0.2;
     squeak();
     spawnDust(3);
     shake = Math.max(shake, 1.2);
   }
 
   function bindInput() {
-    const down = (e) => {
-      if (e.target?.closest?.(".hud-btn")) return;
-      if (e.type === "keydown" && e.code !== "Space" && e.code !== "Enter") return;
-      if (e.type === "keydown") e.preventDefault();
-      unlockAudio();
-      holding = true;
-      if (handPhase === "letgo") {
-        handPhase = "regrip";
-        handTimer = 0.2;
-        squeak();
-      }
-    };
-    const up = () => {
-      holding = false;
-    };
-    const key = (e) => {
-      if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) {
+    const onKeyDown = (e) => {
+      if (e.target?.closest?.("input,textarea,.hud-btn")) return;
+      if (FINGER_KEYS.includes(e.code)) {
         e.preventDefault();
+        if (e.repeat) return;
         unlockAudio();
-        shiftInward();
+        fingers[e.code] = true;
+        if (handTimer <= 0) {
+          handTimer = 0.12;
+          squeak();
+        }
+        return;
       }
+      if (["ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+        e.preventDefault();
+        if (e.code !== "Space") {
+          unlockAudio();
+          shiftInward();
+        }
+      }
+    };
+    const onKeyUp = (e) => {
+      if (FINGER_KEYS.includes(e.code)) {
+        e.preventDefault();
+        fingers[e.code] = false;
+      }
+    };
+    const onBlur = () => clearFingers();
+    const onVis = () => {
+      if (document.hidden) clearFingers();
     };
     const btn = document.getElementById("btn-shift-in");
     const onIn = (e) => {
@@ -242,19 +291,18 @@ export function createGame(displayCanvas, onGameOver) {
       unlockAudio();
       shiftInward();
     };
-    displayCanvas.addEventListener("pointerdown", down);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    window.addEventListener("keydown", key);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onVis);
     btn?.addEventListener("pointerdown", onIn);
     return () => {
-      displayCanvas.removeEventListener("pointerdown", down);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      window.removeEventListener("keydown", key);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVis);
       btn?.removeEventListener("pointerdown", onIn);
+      clearFingers();
     };
   }
 
@@ -268,7 +316,7 @@ export function createGame(displayCanvas, onGameOver) {
 
   function drawMode7Floor(a, speed) {
     // Floor starts just below eye-level hub plane (in-plane FPV, not top-down)
-    const horizon = 102;
+    const horizon = 108;
     const bottom = H - 52;
     const cos = Math.cos(a);
     const sin = Math.sin(a);
@@ -310,7 +358,7 @@ export function createGame(displayCanvas, onGameOver) {
 
   function drawCeiling(a, speed) {
     // Ceiling band above the eye-level blade plane
-    const ceilH = 102;
+    const ceilH = 108;
     ctx.fillStyle = PAL["8"];
     ctx.fillRect(0, 0, W, ceilH);
     ctx.fillStyle = PAL["9"];
@@ -348,71 +396,60 @@ export function createGame(displayCanvas, onGameOver) {
     }
   }
 
-  /** Edge-on walnut blade: horizontal eye-level slab (thickness), not paddle top. */
-  function drawEdgeSlab(x0, y0, dirX, length, thick, opts = {}) {
-    const { shadow = false, smear = false } = opts;
-    const steps = Math.max(10, length | 0);
-    if (!shadow) {
-      // chunky brass bracket where edge meets hub
-      const bx = dirX > 0 ? x0 - 4 : x0 - 16;
-      ctx.fillStyle = PAL["1"];
-      ctx.fillRect(bx, y0 - 4, 16, thick + 8);
-      ctx.fillStyle = PAL.H;
-      ctx.fillRect(bx + 1, y0 - 3, 14, thick + 6);
-      ctx.fillStyle = PAL.I;
-      ctx.fillRect(bx + 2, y0 - 2, 12, thick + 4);
-      ctx.fillStyle = PAL.J;
-      ctx.fillRect(bx + 4, y0, 8, thick);
-      ctx.fillStyle = PAL["1"];
-      ctx.fillRect(bx + 6, y0 + ((thick / 2) | 0) - 1, 3, 3);
-    }
-    for (let i = 0; i < steps; i++) {
-      const t = i / steps;
-      const x = (x0 + dirX * i) | 0;
-      const y = y0 | 0;
-      if (x < -2 || x >= W + 2) continue;
-      const tw = Math.max(5, (thick * (1 - t * 0.18)) | 0);
-      if (shadow) {
-        ctx.fillStyle = PAL["1"];
-        ctx.fillRect(x, y + 2, 1, tw);
-        continue;
-      }
-      if (smear && t > 0.62 && i % 3 === 0) continue;
-      // Dark walnut EDGE only (no light top-face strip — that reads as looking down)
-      ctx.fillStyle = PAL["1"];
-      ctx.fillRect(x, y - 1, 1, tw + 2);
-      ctx.fillStyle = PAL["1"];
-      ctx.fillRect(x, y, 1, tw);
-      ctx.fillStyle = PAL["2"];
-      ctx.fillRect(x, y + 1, 1, Math.max(1, tw - 2));
-      if (smear && t > 0.8 && i % 2 === 0) {
-        ctx.fillStyle = PAL["2"];
-        ctx.fillRect(x + dirX * 2, y, 2, tw);
-      }
-    }
-  }
-
-  function drawFarTipBehindHub(cx, cy, shadow) {
-    // Peek of far blade tucked behind hub — short, no upward spoke
-    const w = 18;
-    const h = 6;
-    const x = (cx - w / 2) | 0;
-    const y = (cy - 8) | 0;
+  /**
+   * Perfectly perpendicular: pure edge-on walnut band on the eye line.
+   * No top/bottom face, no tilt, no trapezoid — thickness only.
+   */
+  function drawEdgeBand(x0, x1, y, thick, opts = {}) {
+    const { shadow = false, smear = false, brass = null } = opts;
+    const left = Math.min(x0, x1) | 0;
+    const right = Math.max(x0, x1) | 0;
+    const w = right - left;
+    if (w < 2) return;
+    const yy = y | 0;
     if (shadow) {
       ctx.fillStyle = PAL["1"];
-      ctx.fillRect(x, y + 1, w, h);
+      ctx.fillRect(left, yy + 2, w, thick);
       return;
     }
+    // outline
     ctx.fillStyle = PAL["1"];
-    ctx.fillRect(x, y - 1, w, h + 2);
+    ctx.fillRect(left, yy - 1, w, thick + 2);
+    // solid walnut edge (no light top face)
+    ctx.fillStyle = PAL["1"];
+    ctx.fillRect(left, yy, w, thick);
     ctx.fillStyle = PAL["2"];
-    ctx.fillRect(x + 1, y, w - 2, h);
+    ctx.fillRect(left, yy + 1, w, Math.max(1, thick - 2));
+    // sparse edge grain
+    ctx.fillStyle = PAL["1"];
+    for (let x = left + 8; x < right - 4; x += 11) {
+      ctx.fillRect(x, yy, 1, thick);
+    }
+    if (smear) {
+      ctx.fillStyle = PAL["8"];
+      for (let x = left + 10; x < right - 6; x += 7) {
+        ctx.fillRect(x, yy, 2, 1);
+        ctx.fillRect(x + 2, yy + thick - 1, 2, 1);
+      }
+    }
+    if (brass != null) {
+      const bx = (brass | 0) - 7;
+      ctx.fillStyle = PAL["1"];
+      ctx.fillRect(bx, yy - 3, 14, thick + 6);
+      ctx.fillStyle = PAL.H;
+      ctx.fillRect(bx + 1, yy - 2, 12, thick + 4);
+      ctx.fillStyle = PAL.I;
+      ctx.fillRect(bx + 2, yy - 1, 10, thick + 2);
+      ctx.fillStyle = PAL.J;
+      ctx.fillRect(bx + 4, yy + ((thick / 2) | 0) - 1, 6, 3);
+    }
   }
 
   function drawFan() {
-    // Eye in the plane of rotation: hub at eye level; left/right edge slabs sweep past.
+    // Camera EXACTLY in the plane of rotation. All blades = flat horizontal edge bands.
     const cx = W / 2;
-    const cy = 98;
+    const eyeY = 108; // same as floor horizon — perfect eye line
+    const thick = 8;
     const smear = omega > 3.8;
 
     const others = [];
@@ -422,44 +459,57 @@ export function createGame(displayCanvas, onGameOver) {
     }
     others.sort((a, b) => a.depth - b.depth);
 
-    const tipLift = tipLiftSmooth;
-    blitSprite(ctx, assets["sprites/fan/blade.txt"], 92, 100 + tipLift * 0.3);
+    // Player blade: pure edge band under the hands, on the eye line, into the hub.
+    // Slip creeps hands outward along the edge toward the tip (no trapezoid).
+    const slip = Math.max(0, gripPos - 0.22);
+    const handL = 36 - Math.floor(slip * 40);
+    const handR = W - 36 + Math.floor(slip * 40);
+    const hubPad = 36;
+    drawEdgeBand(handL, cx - hubPad, eyeY, thick + 1, {
+      shadow: true,
+    });
+    drawEdgeBand(cx + hubPad, handR, eyeY, thick + 1, {
+      shadow: true,
+    });
+    drawEdgeBand(handL, cx - hubPad, eyeY, thick + 1, {
+      brass: cx - hubPad,
+    });
+    drawEdgeBand(cx + hubPad, handR, eyeY, thick + 1, {
+      brass: cx + hubPad,
+    });
 
-    // Far tip first (behind hub)
-    for (const o of others) {
-      if (o.depth < -0.55 && Math.abs(o.side) < 0.5) {
-        drawFarTipBehindHub(cx, cy, true);
-        drawFarTipBehindHub(cx, cy, false);
-        break;
-      }
-    }
-
-    function drawSide(o, shadow) {
-      if (o.depth > 0.88) return;
-      // Far hemisphere with little lateral extent = tip only (already drawn)
-      if (o.depth < -0.55 && Math.abs(o.side) < 0.5) return;
+    // Other blades: same eyeY, flat horizontal only — length grows/shrinks with |side|
+    function drawOther(o, shadow) {
+      if (o.depth > 0.9) return; // behind / under you
       const absSide = Math.abs(o.side);
-      if (absSide < 0.15) return;
+      // Far blade: short stub on the SAME horizontal line beyond hub
+      if (o.depth < -0.5 && absSide < 0.45) {
+        const tip = 16 + absSide * 20;
+        drawEdgeBand(cx - tip, cx + tip, eyeY, thick - 1, { shadow, smear: false });
+        return;
+      }
+      if (absSide < 0.12) return;
       const dirX = o.side >= 0 ? 1 : -1;
-      const length = 55 + absSide * 125;
-      // Thin edge-on slab (blade thickness), high-contrast walnut
-      const thick = 6 + absSide * 3 + Math.max(0, o.depth) * 1;
-      const y = (cy - 1 + Math.max(0, o.depth) * 5) | 0;
-      drawEdgeSlab(cx + dirX * 10, y, dirX, length, thick, {
+      const length = 40 + absSide * 140; // foreshorten with distance from sideways
+      const x0 = cx + dirX * hubPad;
+      const x1 = x0 + dirX * length;
+      drawEdgeBand(x0, x1, eyeY, thick, {
         shadow,
         smear: !shadow && smear,
+        brass: shadow ? null : x0,
       });
     }
 
-    for (const o of others) drawSide(o, true);
+    for (const o of others) drawOther(o, true);
     for (const o of others) {
       if (o.depth > 0.05) continue;
-      drawSide(o, false);
+      drawOther(o, false);
     }
-    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, cy - 30);
+    // Hub centered on the eye line
+    blitSprite(ctx, assets["sprites/fan/hub.txt"], cx - 40, eyeY - 30);
     for (const o of others) {
       if (o.depth <= 0.05) continue;
-      drawSide(o, false);
+      drawOther(o, false);
     }
   }
 
@@ -471,20 +521,80 @@ export function createGame(displayCanvas, onGameOver) {
     return [skin, sleeve, glove];
   }
 
+  function resolveSkinCols() {
+    const map = skinMap(save.character.skin);
+    const midCh = map.F || "F";
+    const darkCh = map.E || "E";
+    const lightCh = map.G || "G";
+    return {
+      mid: PAL[midCh] || PAL.F,
+      dark: PAL[darkCh] || PAL.E,
+      light: PAL[lightCh] || PAL.G,
+      ink: PAL["1"],
+    };
+  }
+
+  /** Draw one finger: curled down over the blade when held, raised when open. */
+  function drawFingerCurl(fx, fy, held, skin, mirror) {
+    const w = 7;
+    if (held) {
+      // curl wrapping over the eye-line edge
+      ctx.fillStyle = skin.ink;
+      ctx.fillRect(fx - 1, fy + 2, w + 2, 16);
+      ctx.fillStyle = skin.dark;
+      ctx.fillRect(fx, fy + 3, w, 14);
+      ctx.fillStyle = skin.mid;
+      ctx.fillRect(fx + 1, fy + 4, w - 2, 10);
+      ctx.fillStyle = skin.light;
+      ctx.fillRect(fx + (mirror ? 1 : w - 3), fy + 5, 2, 6);
+      // knuckle bump above blade
+      ctx.fillStyle = skin.mid;
+      ctx.fillRect(fx, fy - 2, w, 5);
+      ctx.fillStyle = skin.light;
+      ctx.fillRect(fx + 1, fy - 1, w - 2, 2);
+    } else {
+      // raised open finger
+      ctx.fillStyle = skin.ink;
+      ctx.fillRect(fx - 1, fy - 10, w + 2, 12);
+      ctx.fillStyle = skin.mid;
+      ctx.fillRect(fx, fy - 9, w, 10);
+      ctx.fillStyle = skin.light;
+      ctx.fillRect(fx + 1, fy - 8, w - 2, 3);
+    }
+  }
+
   function drawHands(t) {
     const remaps = handRemaps();
-    let phase = handPhase;
-    if (fallAnim) phase = "letgo";
-    else if (handTimer > 0) phase = handPhase;
-    else if (!holding) phase = "letgo";
-    else if (grip < 0.35) phase = "strain";
-    else phase = "grip";
+    const skin = resolveSkinCols();
+    const strength = gripStrength();
+    const need = neededStrength();
+    const slipping = strength + 0.02 < need;
+    const n = fingersDown();
 
-    const shakeX = phase === "strain" ? Math.round(Math.sin(t * 0.05) * 2) : 0;
-    const left = assets[`sprites/hands/left_${phase}.txt`] || assets["sprites/hands/left_grip.txt"];
-    const right = assets[`sprites/hands/right_${phase}.txt`] || assets["sprites/hands/right_grip.txt"];
-    blitSprite(ctx, left, -2 + shakeX, 144, { remaps });
-    blitSprite(ctx, right, 302 - shakeX, 144, { remaps });
+    // Open palms as base; held keys curl individual fingers over the edge
+    const basePhase = fallAnim || n === 0 ? "letgo" : slipping || strength < 0.35 ? "strain" : "letgo";
+
+    const slip = Math.max(0, gripPos - 0.22);
+    const creep = Math.floor(slip * 40);
+    const shakeX = slipping ? Math.round(Math.sin(t * 0.06) * 2) : 0;
+    const leftX = -2 + shakeX - creep;
+    const rightX = 302 - shakeX + creep;
+    const handY = 88;
+
+    const left = assets[`sprites/hands/left_${basePhase}.txt`] || assets["sprites/hands/left_letgo.txt"];
+    const right = assets[`sprites/hands/right_${basePhase}.txt`] || assets["sprites/hands/right_letgo.txt"];
+    blitSprite(ctx, left, leftX, handY, { remaps });
+    blitSprite(ctx, right, rightX, handY, { remaps });
+
+    // Per-finger curls over the open palm (pinky→index left, index→pinky right)
+    // Slots sit over the palm knuckles so curls wrap the eye-line edge (~y 108)
+    const leftSlots = [18, 30, 42, 54];
+    const rightSlots = [18, 30, 42, 54];
+    const curlY = handY + 18;
+    for (let i = 0; i < 4; i++) {
+      drawFingerCurl(leftX + leftSlots[i], curlY, fingers[LEFT_KEYS[i]], skin, false);
+      drawFingerCurl(rightX + rightSlots[i], curlY, fingers[RIGHT_KEYS[i]], skin, true);
+    }
   }
 
   function drawParticles() {
@@ -495,20 +605,44 @@ export function createGame(displayCanvas, onGameOver) {
     }
   }
 
+  function drawKeyCap(x, y, label, lit) {
+    ctx.fillStyle = lit ? PAL.K : PAL["2"];
+    ctx.fillRect(x, y, 11, 11);
+    ctx.fillStyle = lit ? PAL["9"] : PAL["5"];
+    ctx.fillRect(x + 1, y + 1, 9, 8);
+    ctx.fillStyle = lit ? PAL.L : PAL["3"];
+    ctx.fillRect(x + 1, y + 8, 9, 2);
+    drawFont(ctx, label, x + 3, y + 2, lit ? PAL["1"] : PAL["8"], 1);
+  }
+
   function drawHud() {
-    // wood scrap plates — time + grip only
     blitSprite(ctx, assets["sprites/ui/plate_sm.txt"], 4, 2);
     drawFont(ctx, time.toFixed(1), 14, 12, C.text, 1);
 
+    // Slip meter — fills as you slide toward the tip
     blitSprite(ctx, assets["sprites/ui/plate_sm.txt"], W - 68, 2);
-    drawFont(ctx, "GRIP", W - 56, 8, C.textDim, 1);
+    drawFont(ctx, "SLIP", W - 56, 8, C.textDim, 1);
     ctx.fillStyle = PAL["2"];
     ctx.fillRect(W - 58, 18, 44, 5);
-    ctx.fillStyle = gripBarSmooth < 0.25 ? C.danger : C.chalk;
-    ctx.fillRect(W - 57, 19, Math.floor(42 * gripBarSmooth), 3);
+    const slipFill = Math.max(0, Math.min(1, slipMeterSmooth));
+    ctx.fillStyle = slipFill > 0.7 ? C.danger : slipFill > 0.4 ? PAL.O : C.chalk;
+    ctx.fillRect(W - 57, 19, Math.floor(42 * slipFill), 3);
+
+    // Key-cap HUD: A S D F / J K L ;
+    const labelsL = ["A", "S", "D", "F"];
+    const labelsR = ["J", "K", "L", ";"];
+    const baseY = H - 28;
+    let x = 48;
+    for (let i = 0; i < 4; i++) {
+      drawKeyCap(x + i * 13, baseY, labelsL[i], fingers[LEFT_KEYS[i]]);
+    }
+    x = W - 48 - 4 * 13;
+    for (let i = 0; i < 4; i++) {
+      drawKeyCap(x + i * 13, baseY, labelsR[i], fingers[RIGHT_KEYS[i]]);
+    }
 
     if (hint) {
-      drawFont(ctx, hint, 10, H - 14, C.textDim, 1);
+      drawFont(ctx, hint, 10, H - 42, C.textDim, 1);
     }
     if (surgeWarn > 0) {
       drawFont(ctx, "SURGE", W / 2 - 20, 36, C.danger, 1);
@@ -528,6 +662,11 @@ export function createGame(displayCanvas, onGameOver) {
 
   function update(dt) {
     if (__freeze) {
+      // Keep HUD meters reflecting live finger/slip state while frozen for captures
+      const strength = gripStrength();
+      grip = strength;
+      gripBarSmooth += (strength - gripBarSmooth) * Math.min(1, dt * 14);
+      slipMeterSmooth += (Math.max(0, Math.min(1, (gripPos - 0.2) / 0.8)) - slipMeterSmooth) * Math.min(1, dt * 10);
       updateParticles(dt);
       return;
     }
@@ -535,7 +674,7 @@ export function createGame(displayCanvas, onGameOver) {
       fallAnim += dt;
       angle += 10 * dt;
       shake = 5;
-      handPhase = "letgo";
+      clearFingers();
       tipLiftSmooth += (20 - tipLiftSmooth) * Math.min(1, dt * 8);
       updateParticles(dt);
       if (!fell) {
@@ -551,8 +690,9 @@ export function createGame(displayCanvas, onGameOver) {
     updateHint();
     if (handTimer > 0) handTimer -= dt;
 
-    if (holding && !wasHolding) squeak();
-    wasHolding = holding;
+    const n = fingersDown();
+    if (n > lastFingerCount) squeak();
+    lastFingerCount = n;
 
     const tutorial = time < TUTORIAL;
     const base = tutorial ? 0.4 + time * 0.025 : 0.9 + (time - TUTORIAL) * 0.055;
@@ -571,23 +711,31 @@ export function createGame(displayCanvas, onGameOver) {
       spawnDust(6);
     } else surgeWarn = 0;
 
-    const drainMul = tutorial ? 0.55 : 1;
-    const drain = (0.17 + omega * omega * 0.01) * dt * drainMul;
-    if (holding) {
-      grip -= drain;
-      gripPos += (0.01 + omega * 0.003) * dt * (omega > 3.2 ? 1 : 0.3);
-      if (grip < 0.35 && Math.random() < dt * 2) spawnSweat();
-    } else {
-      grip = Math.min(1, grip + (tutorial ? 0.42 : 0.32) * dt);
-      gripPos += (0.085 + omega * omega * 0.007) * dt * (tutorial ? 0.5 : 1);
-    }
-    grip = Math.max(0, Math.min(1, grip));
-    gripPos = Math.min(1.05, gripPos);
+    const strength = gripStrength();
+    const need = neededStrength();
+    const deficit = need - strength;
+    grip = strength;
 
-    // eased visual follow
+    // Not enough fingers for this speed → gradual slide toward the tip
+    if (deficit > 0.02) {
+      const slipRate = (0.035 + deficit * 0.22 + omega * 0.008) * (tutorial ? 0.55 : 1);
+      gripPos += slipRate * dt;
+      if (Math.random() < dt * (1 + deficit * 3)) spawnSweat();
+      shake = Math.max(shake, 0.6 + deficit * 2);
+    } else if (strength >= need && n > 0) {
+      // Recoverable: gripping harder slowly crawls back toward the hub
+      gripPos -= (0.04 + strength * 0.05) * dt;
+    } else if (n === 0) {
+      // No fingers at all — still a slow slip, never an instant fall
+      gripPos += (0.05 + omega * 0.01) * dt * (tutorial ? 0.45 : 1);
+    }
+    gripPos = Math.max(0.18, Math.min(1.05, gripPos));
+
     const tipTarget = (gripPos - 0.3) * 20;
     tipLiftSmooth += (tipTarget - tipLiftSmooth) * Math.min(1, dt * 10);
-    gripBarSmooth += (grip - gripBarSmooth) * Math.min(1, easeOutCubic(Math.min(1, dt * 12)));
+    gripBarSmooth += (strength - gripBarSmooth) * Math.min(1, easeOutCubic(Math.min(1, dt * 12)));
+    const slipTarget = Math.max(0, Math.min(1, (gripPos - 0.2) / 0.8));
+    slipMeterSmooth += (slipTarget - slipMeterSmooth) * Math.min(1, dt * 10);
 
     if (omega > 2 && time - lastCreak > 1.4) {
       creak();
@@ -597,7 +745,6 @@ export function createGame(displayCanvas, onGameOver) {
 
     setFanSpeed(omega);
 
-    if (grip <= 0) holding = false;
     if (gripPos >= 1) {
       fallAnim = 0.001;
       return;
@@ -706,5 +853,19 @@ export function createGame(displayCanvas, onGameOver) {
     if (running) layout();
   });
 
-  return { start, stop, layout, getState: () => ({ time, grip, gripPos, fallAnim, handPhase, omega }) };
+  return {
+    start,
+    stop,
+    layout,
+    getState: () => ({
+      time,
+      grip,
+      gripPos,
+      fallAnim,
+      omega,
+      fingers: { ...fingers },
+      fingersDown: fingersDown(),
+      need: neededStrength(),
+    }),
+  };
 }
