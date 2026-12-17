@@ -1,0 +1,6 @@
+In-game HUD and cutscene text use an original hand-made 5x7 bitmap
+font authored for Fan Spinner (see js/font.js). No third-party font
+binary is required to run the game.
+
+(If a future build reintroduces a bundled font file, place its OFL
+or equivalent license text here.)

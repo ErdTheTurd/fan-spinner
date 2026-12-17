@@ -1,1 +1,86 @@
-delete me
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>FAN SPINNER</title>
+  <link rel="stylesheet" href="css/pixel.css" />
+</head>
+<body>
+  <div id="boot">LOADING...</div>
+  <button type="button" id="mute-toggle" hidden>SOUND ON</button>
+  <div id="app" hidden>
+    <section id="screen-intro" class="screen" hidden>
+      <canvas id="intro-canvas" width="384" height="216"></canvas>
+      <div class="pix-actions">
+        <button type="button" class="pix-btn hud-btn" id="btn-skip-intro">SKIP</button>
+        <button type="button" class="pix-btn primary hud-btn" id="btn-intro-next">NEXT</button>
+      </div>
+    </section>
+
+    <section id="screen-creator" class="screen" hidden>
+      <h1 class="pix-title">MAKE YOURSELF</h1>
+      <div class="creator-layout">
+        <canvas id="creator-preview" class="preview" width="160" height="220"></canvas>
+        <label class="pix-label" style="width:100%;text-align:center">NAME
+          <input id="creator-name" class="pix-input" maxlength="12" placeholder="PIP" autocomplete="off" />
+        </label>
+        <div id="creator-options" class="creator-options"></div>
+        <button type="button" class="pix-btn primary" id="btn-creator-done">DONE</button>
+      </div>
+    </section>
+
+    <section id="screen-dressup" class="screen" hidden>
+      <h1 class="pix-title">OUTFITS</h1>
+      <p class="pix-sub" id="dressup-unlock-hint"></p>
+      <div class="dress-layout">
+        <canvas id="dressup-preview" class="preview" width="160" height="220"></canvas>
+        <div id="dressup-tabs" class="dress-tabs"></div>
+        <div id="dressup-items" class="dress-items"></div>
+        <div class="pix-actions">
+          <button type="button" class="pix-btn primary" id="btn-dressup-play">SPIN</button>
+          <button type="button" class="pix-btn" id="btn-dressup-back">FACE</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-menu" class="screen" hidden>
+      <div class="menu-layout">
+        <h1 class="pix-title big">FAN SPINNER</h1>
+        <p class="pix-sub">ASDF + JKL; GRIP. MORE SPEED NEEDS MORE FINGERS.</p>
+        <canvas id="menu-preview" class="preview" width="160" height="220"></canvas>
+        <div class="pix-actions col">
+          <button type="button" class="pix-btn primary" id="btn-menu-play">PLAY</button>
+          <button type="button" class="pix-btn" id="btn-menu-dress">OUTFITS</button>
+          <button type="button" class="pix-btn" id="btn-menu-story">STORY</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-game" class="screen" hidden>
+      <div class="game-wrap">
+        <canvas id="game-canvas" width="384" height="216"></canvas>
+        <button type="button" class="pix-btn inward hud-btn" id="btn-shift-in">IN</button>
+      </div>
+    </section>
+
+    <section id="screen-gameover" class="screen" hidden>
+      <div class="go-box">
+        <h2 class="pix-title">YOU FLEW</h2>
+        <p class="pix-sub" id="go-flavor"></p>
+        <dl class="go-stats">
+          <div><dt>TIME</dt><dd id="go-time">0S</dd></div>
+          <div><dt>TURNS</dt><dd id="go-spins">0</dd></div>
+          <div><dt>SCORE</dt><dd id="go-score">0</dd></div>
+        </dl>
+        <p id="go-unlock" class="unlock" hidden></p>
+        <div class="pix-actions">
+          <button type="button" class="pix-btn primary" id="btn-retry">AGAIN</button>
+          <button type="button" class="pix-btn" id="btn-go-menu">MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="js/boot.js"></script>
+</body>
+</html>
